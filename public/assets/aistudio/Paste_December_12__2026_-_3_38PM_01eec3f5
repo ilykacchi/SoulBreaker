@@ -1,0 +1,705 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local RunService = game:GetService("RunService")
+
+local plr = Players.LocalPlayer
+local pGui = plr:WaitForChild("PlayerGui")
+
+-- PUT YOUR SOUL SOCIETY GROUP ID HERE:
+local SOUL_SOCIETY_GROUP_ID = 0
+
+plr:SetAttribute("InGame", false)
+if plr:GetAttribute("BestScore") == nil then plr:SetAttribute("BestScore", 0) end
+if plr:GetAttribute("BestWave") == nil then plr:SetAttribute("BestWave", 1) end
+if plr:GetAttribute("Donated") == nil then plr:SetAttribute("Donated", 0) end
+if plr:GetAttribute("ShipSkin") == nil then plr:SetAttribute("ShipSkin", "INVADER-78") end
+if plr:GetAttribute("OwnedSkins") == nil then plr:SetAttribute("OwnedSkins", "INVADER-78") end
+
+if plr:GetAttribute("Upgrade_Magnet") == nil then plr:SetAttribute("Upgrade_Magnet", 0) end
+if plr:GetAttribute("Upgrade_Hull") == nil then plr:SetAttribute("Upgrade_Hull", 0) end
+if plr:GetAttribute("Upgrade_FireRate") == nil then plr:SetAttribute("Upgrade_FireRate", 0) end
+if plr:GetAttribute("Upgrade_Shield") == nil then plr:SetAttribute("Upgrade_Shield", 0) end
+
+local isMember = false
+task.spawn(function()
+	if SOUL_SOCIETY_GROUP_ID > 0 then
+		local ok, inGrp = pcall(function() return plr:IsInGroup(SOUL_SOCIETY_GROUP_ID) end)
+		if ok and inGrp then
+			isMember = true
+			if not plr:GetAttribute("GroupPerkClaimed") then
+				plr:SetAttribute("GroupPerkClaimed", true)
+				plr:SetAttribute("Coins", (plr:GetAttribute("Coins") or 0) + 500)
+				local owned = plr:GetAttribute("OwnedSkins") or "INVADER-78"
+				if not string.find(owned, "SOUL GUARD") then
+					plr:SetAttribute("OwnedSkins", owned .. ",SOUL GUARD")
+				end
+			end
+		end
+	end
+end)
+
+plr:GetAttributeChangedSignal("Score"):Connect(function()
+	local sc = plr:GetAttribute("Score") or 0
+	if sc > (plr:GetAttribute("BestScore") or 0) then plr:SetAttribute("BestScore", sc) end
+end)
+plr:GetAttributeChangedSignal("Wave"):Connect(function()
+	local wv = plr:GetAttribute("Wave") or 1
+	if wv > (plr:GetAttribute("BestWave") or 1) then plr:SetAttribute("BestWave", wv) end
+end)
+
+-- 12 Distinct 15x14 Pixel-Art Chassis Grids
+local defaultGrid = {".......O.......","......OWO......","......OWO......",".....OWCWO.....",".....OWCWO.....","....OWCCCWO....","...OOWWWWSOO...","..OOWWWWWWROO..",".OOWSWWWWWWSOO.","OORWWWSWWSWWROO","OCWWWWWWWWWWWCO","OOWW.OWWWO.WWOO","OO...OWWWO...OO","......OOO......"}
+local heavyGrid   = {".......O.......","......OWO......","....O.OWO.O....","....OWCCCWO....","...OOWCCCWOO...","..OOWWWWWWWOO..",".OOWSWWWWWWSOO.","OORWWWSWWSWWROO","OCWWWWWWWWWWWCO","OCWWRWWWWWRWWCO","OOWW.OWWWO.WWOO","OO...OWWWO...OO",".....O...O.....","..............."}
+local nyanGrid    = {"...............","..OOOOOOOOOOO..",".OBBBBBBBBBBBO.","OBBPPPPPPPPPBBO","OBPPSPPPPPSPBO.","OBPPPPPOOOOPBO.","OBPPSPOGGGGPO..","OBPPPPOGEWEGPO.","OBPPSPOGGGGGGGO","OBPPPPOGGEWGGGO",".OBBBBOGGGGGGO.","..OGG.OOOOOOO..","..OO..OO...OO..","..............."}
+local invaderGrid = {"...O.......O...","...OO.....OO...","...OSOOOOOS0...","..OSSWWWWWSSO..",".OSSWCWWWCWSSO.","OSSSWWWWWWWSSSO","OS.OSSWWWSSO.SO","O..OSSOOOSSO..O","...O.......O...","...O.OO.OO.O...","..O..O...O..O..","...............","...............","..............."}
+local viperGrid   = {".O...........O.",".OWO.......OWO.",".OWCO.....OCWWO",".OWWO.OOO.OWWWO","..OWWOOWOOWWWO.","..OWWSWWWSWWO..","..OOWWWCWWWOO..","...OOWWCWWOO...","....OWWWWWO....","....OOWWWOO....","...OOW.O.WOO...","...OO.....OO...","...............","..............."}
+local arwingGrid  = {".......O.......","......OWO......",".....OWCWO.....","....OOWWWOO....","O...OWWSWWO...O","OC..OWWWWW0..CO",".OWOOWWWWWOOWO.",".OWWWWWCWWWWWO.","OOWWSWWCWWWSWWO","OWW..OWWWO..WWO","OR...OWWWO...RO","O....O.O.O....O","...............","..............."}
+local falconGrid  = {"......OOO......",".....OWWWO.....",".....OWCWO.....","....OWCCCWO....","...OOWWWWWOO...","..OOWWSWSWWOO..",".OOWWWWWWWWWOO.","OORWWWWWWWWWR0O","OWWWWWCWCWWWWWO","OOWWWSWWWSWWWOO","OO..OOWWWOO..OO",".....O...O.....","...............","..............."}
+local tridentGrid = {"..O....O....O..","..OC...W...CO..","..OWO.OWO.OWO..",".OWWOOWCWOWWWO.",".OWSWWWWWWSWWO.",".OWWWWWWWWWWWOO",".OOWWSSSSSWWOO.","..OOWWWCWWWOO..","...OOWWWWWOO...","....OOWWWOO....","....OOWWWOO....","...OOW.O.WOO...","...OO.....OO...","..............."}
+local saucerGrid  = {"...............","....OOOOOOO....","..OOWSSSSSWOO..",".OWWCCCCCCWWWO.","OWWCCWWWWWWCCWO","OWWWWWWWWWWWWWO","OOCWCWWWWWCWCOO",".OOWWWWWWWWWOO.","..OOOWWWWWOOO..","....O.O.O.O....","...............","...............","...............","..............."}
+local phoenixGrid = {".......O.......","..O...OWO...O..",".OWO..OWO..OWO.","OWWWOOWCWOOWWWO","OWWWSWWCWWWSWWO",".OWWWWWWWWWWWOO","..OOWWCCCWWOO..",".OOWWSWWWSWWOO.","OWWW.OWWWO.WWWO","OR...OWWWO...RO","O....O...O....O","...............","...............","..............."}
+local katanaGrid  = {".......O.......",".......W.......","......OWO......","......OWO......",".....OWCWO.....",".....OWCWO.....",".....OWWWO.....","....OOWWWOO....","....OWWCWWO....","...OOWWWWWWOO..","..OOWWWWWWWWOO.","..OOW.OWO.WOO..","..OO..OOO..OO..","..............."}
+local stealthGrid = {".......O.......","......OWO......",".....OWCWO.....","....OWCCCWO....","...OOWWWWWOO...","..OOWWSWSWWOO..",".OOWWWWWWWWWOO.","OORWWWWWWWWWR0O","OWWWWWCWCWWWWWO","OOWWWSWWWSWWWOO","OO..OOWWWOO..OO",".....O...O.....","...............","..............."}
+
+local rainbowColors = {Color3.fromRGB(255,45,55), Color3.fromRGB(255,160,35), Color3.fromRGB(255,240,55), Color3.fromRGB(65,235,95), Color3.fromRGB(55,175,255), Color3.fromRGB(175,85,255)}
+
+-- 40-Ship Roster: Every 10th skin starting from #01 is a Legendary Tribute!
+local SkinList = {
+	{N="INVADER-78",  C=0,     G=invaderGrid, P={O=Color3.fromRGB(10,18,12), W=Color3.fromRGB(240,255,240), S=Color3.fromRGB(120,225,140), C=Color3.fromRGB(75,255,115),  R=Color3.fromRGB(255,220,80)}, Tribute=true},
+	{N="VANGUARD",    C=100,   G=defaultGrid, P={O=Color3.fromRGB(15,15,28), W=Color3.fromRGB(242,246,255), S=Color3.fromRGB(155,170,200), C=Color3.fromRGB(60,235,255),  R=Color3.fromRGB(255,65,95)}},
+	{N="CRIMSON",     C=200,   G=defaultGrid, P={O=Color3.fromRGB(25,8,12),  W=Color3.fromRGB(235,55,75),   S=Color3.fromRGB(150,25,40),   C=Color3.fromRGB(255,210,80),  R=Color3.fromRGB(255,255,255)}},
+	{N="EMERALD",     C=350,   G=defaultGrid, P={O=Color3.fromRGB(8,22,14),  W=Color3.fromRGB(65,235,120),  S=Color3.fromRGB(25,140,70),   C=Color3.fromRGB(200,255,120), R=Color3.fromRGB(60,235,255)}},
+	{N="COBALT",      C=500,   G=defaultGrid, P={O=Color3.fromRGB(8,14,32),  W=Color3.fromRGB(65,135,255),  S=Color3.fromRGB(30,70,175),   C=Color3.fromRGB(150,240,255), R=Color3.fromRGB(255,190,60)}},
+	{N="SOLAR",       C=700,   G=defaultGrid, P={O=Color3.fromRGB(28,12,6),  W=Color3.fromRGB(255,155,45),  S=Color3.fromRGB(195,75,20),   C=Color3.fromRGB(255,245,120), R=Color3.fromRGB(255,65,65)}},
+	{N="TRIDENT",     C=900,   G=tridentGrid, P={O=Color3.fromRGB(8,20,28),  W=Color3.fromRGB(65,215,235),  S=Color3.fromRGB(25,115,145),  C=Color3.fromRGB(215,255,255), R=Color3.fromRGB(255,205,70)}},
+	{N="RED BARON",   C=1100,  G=arwingGrid,  P={O=Color3.fromRGB(24,8,10),  W=Color3.fromRGB(215,45,55),   S=Color3.fromRGB(130,25,30),   C=Color3.fromRGB(255,215,90),  R=Color3.fromRGB(255,255,255)}},
+	{N="AMETHYST",    C=1300,  G=defaultGrid, P={O=Color3.fromRGB(20,8,30),  W=Color3.fromRGB(185,85,255),  S=Color3.fromRGB(110,35,175),  C=Color3.fromRGB(245,175,255), R=Color3.fromRGB(60,235,255)}},
+	{N="VIC VIPER",   C=1600,  G=viperGrid,   P={O=Color3.fromRGB(10,14,24), W=Color3.fromRGB(245,248,255), S=Color3.fromRGB(70,135,245),  C=Color3.fromRGB(255,60,75),   R=Color3.fromRGB(255,215,65)}, Tribute=true},
+	{N="NIGHTHAWK",   C=2000,  G=stealthGrid, P={O=Color3.fromRGB(4,4,8),    W=Color3.fromRGB(36,40,56),    S=Color3.fromRGB(20,22,32),    C=Color3.fromRGB(255,55,75),   R=Color3.fromRGB(255,145,55)}},
+	{N="PHANTOM",     C=2400,  G=defaultGrid, P={O=Color3.fromRGB(5,5,10),   W=Color3.fromRGB(45,48,68),    S=Color3.fromRGB(24,26,40),    C=Color3.fromRGB(60,235,255),  R=Color3.fromRGB(165,90,255)}},
+	{N="VENOM",       C=2800,  G=katanaGrid,  P={O=Color3.fromRGB(10,20,10), W=Color3.fromRGB(110,255,75),  S=Color3.fromRGB(45,145,35),   C=Color3.fromRGB(235,255,135), R=Color3.fromRGB(60,255,180)}},
+	{N="GOLDWING",    C=3200,  G=defaultGrid, P={O=Color3.fromRGB(32,22,6),  W=Color3.fromRGB(255,215,65),  S=Color3.fromRGB(190,135,20),  C=Color3.fromRGB(255,250,200), R=Color3.fromRGB(255,80,80)}},
+	{N="BLOOD MOON",  C=3800,  G=viperGrid,   P={O=Color3.fromRGB(20,4,8),   W=Color3.fromRGB(185,25,45),   S=Color3.fromRGB(95,12,25),    C=Color3.fromRGB(255,90,115),  R=Color3.fromRGB(255,220,150)}},
+	{N="CYBERPUNK",   C=4400,  G=heavyGrid,   P={O=Color3.fromRGB(22,6,28),  W=Color3.fromRGB(255,55,165),  S=Color3.fromRGB(155,20,105),  C=Color3.fromRGB(60,245,255),  R=Color3.fromRGB(255,245,90)}},
+	{N="X-STRIKER",   C=5000,  G=arwingGrid,  P={O=Color3.fromRGB(16,16,24), W=Color3.fromRGB(240,242,248), S=Color3.fromRGB(255,125,45),  C=Color3.fromRGB(70,230,255),  R=Color3.fromRGB(255,75,75)}},
+	{N="AREA 51",     C=5800,  G=saucerGrid,  P={O=Color3.fromRGB(14,18,22), W=Color3.fromRGB(165,180,195), S=Color3.fromRGB(95,110,125),  C=Color3.fromRGB(85,255,125),  R=Color3.fromRGB(200,255,210)}},
+	{N="INFERNO",     C=6600,  G=heavyGrid,   P={O=Color3.fromRGB(25,6,6),   W=Color3.fromRGB(55,30,30),    S=Color3.fromRGB(255,95,25),   C=Color3.fromRGB(255,235,90),  R=Color3.fromRGB(255,40,40)}},
+	{N="ARWING-64",   C=7500,  G=arwingGrid,  P={O=Color3.fromRGB(12,16,28), W=Color3.fromRGB(248,250,255), S=Color3.fromRGB(45,115,245),  C=Color3.fromRGB(75,215,255),  R=Color3.fromRGB(255,55,75)}, Tribute=true},
+	{N="RONIN",       C=8500,  G=katanaGrid,  P={O=Color3.fromRGB(12,12,18), W=Color3.fromRGB(245,240,230), S=Color3.fromRGB(135,130,125), C=Color3.fromRGB(255,55,75),   R=Color3.fromRGB(255,215,90)}},
+	{N="FROSTBITE",   C=9500,  G=heavyGrid,   P={O=Color3.fromRGB(10,24,38), W=Color3.fromRGB(210,248,255), S=Color3.fromRGB(110,195,245), C=Color3.fromRGB(255,255,255), R=Color3.fromRGB(60,220,255)}},
+	{N="PHOENIX",     C=11000, G=phoenixGrid, P={O=Color3.fromRGB(28,10,6),  W=Color3.fromRGB(255,135,35),  S=Color3.fromRGB(195,45,25),   C=Color3.fromRGB(255,240,110), R=Color3.fromRGB(255,255,220)}},
+	{N="VOIDWALKER",  C=13000, G=heavyGrid,   P={O=Color3.fromRGB(4,2,8),    W=Color3.fromRGB(28,18,45),    S=Color3.fromRGB(15,10,25),    C=Color3.fromRGB(255,60,220),  R=Color3.fromRGB(140,60,255)}},
+	{N="ARC VOLT",    C=15000, G=tridentGrid, P={O=Color3.fromRGB(10,14,28), W=Color3.fromRGB(255,235,85),  S=Color3.fromRGB(65,135,235),  C=Color3.fromRGB(150,250,255), R=Color3.fromRGB(255,255,255)}},
+	{N="VALKYRIE",    C=17500, G=phoenixGrid, P={O=Color3.fromRGB(24,14,22), W=Color3.fromRGB(250,240,245), S=Color3.fromRGB(225,165,175), C=Color3.fromRGB(255,215,115), R=Color3.fromRGB(95,235,255)}},
+	{N="OMEGA",       C=20000, G=heavyGrid,   P={O=Color3.fromRGB(16,16,24), W=Color3.fromRGB(235,240,255), S=Color3.fromRGB(100,115,145), C=Color3.fromRGB(255,65,95),   R=Color3.fromRGB(255,215,60)}},
+	{N="ECLIPSE",     C=23000, G=viperGrid,   P={O=Color3.fromRGB(6,4,10),   W=Color3.fromRGB(24,20,34),    S=Color3.fromRGB(12,10,18),    C=Color3.fromRGB(255,155,45),  R=Color3.fromRGB(255,245,180)}},
+	{N="NEBULA",      C=26000, G=stealthGrid, P={O=Color3.fromRGB(16,8,28),  W=Color3.fromRGB(145,75,235),  S=Color3.fromRGB(75,35,145),   C=Color3.fromRGB(255,105,215), R=Color3.fromRGB(90,245,255)}},
+	{N="BLUE FALCON", C=30000, G=falconGrid,  P={O=Color3.fromRGB(8,12,28),  W=Color3.fromRGB(245,248,255), S=Color3.fromRGB(35,95,245),   C=Color3.fromRGB(255,225,65),  R=Color3.fromRGB(255,255,255)}, Tribute=true},
+	{N="SUPERNOVA",   C=35000, G=heavyGrid,   P={O=Color3.fromRGB(28,18,8),  W=Color3.fromRGB(255,250,220), S=Color3.fromRGB(255,195,65),  C=Color3.fromRGB(90,245,255),  R=Color3.fromRGB(255,110,220)}},
+	{N="CHRONOS",     C=40000, G=saucerGrid,  P={O=Color3.fromRGB(22,16,10), W=Color3.fromRGB(205,155,75),  S=Color3.fromRGB(125,85,35),   C=Color3.fromRGB(80,245,255),  R=Color3.fromRGB(255,240,180)}},
+	{N="ASTRAL",      C=45000, G=arwingGrid,  P={O=Color3.fromRGB(8,10,24),  W=Color3.fromRGB(55,65,145),   S=Color3.fromRGB(30,35,90),    C=Color3.fromRGB(240,250,255), R=Color3.fromRGB(165,120,255)}},
+	{N="BLACKHOLE",   C=50000, G=saucerGrid,  P={O=Color3.fromRGB(2,2,4),    W=Color3.fromRGB(10,8,16),     S=Color3.fromRGB(4,3,8),       C=Color3.fromRGB(190,80,255),  R=Color3.fromRGB(255,255,255)}},
+	{N="SERAPHIM",    C=55000, G=phoenixGrid, P={O=Color3.fromRGB(18,22,36), W=Color3.fromRGB(255,255,255), S=Color3.fromRGB(185,220,255), C=Color3.fromRGB(255,220,85),  R=Color3.fromRGB(90,245,255)}},
+	{N="CELESTIAL",   C=60000, G=heavyGrid,   P={O=Color3.fromRGB(12,18,36), W=Color3.fromRGB(165,245,255), S=Color3.fromRGB(130,110,255), C=Color3.fromRGB(255,255,255), R=Color3.fromRGB(255,215,90)}},
+	{N="HYPERION",    C=64000, G=tridentGrid, P={O=Color3.fromRGB(14,16,28), W=Color3.fromRGB(220,230,245), S=Color3.fromRGB(115,130,165), C=Color3.fromRGB(255,65,195),  R=Color3.fromRGB(75,245,255)}},
+	{N="STAR GOD",    C=67000, G=katanaGrid,  P={O=Color3.fromRGB(20,16,8),  W=Color3.fromRGB(255,235,125), S=Color3.fromRGB(215,165,45),  C=Color3.fromRGB(115,250,255), R=Color3.fromRGB(255,120,235)}},
+	{N="SOUL GUARD",  C=0,     G=heavyGrid,   P={O=Color3.fromRGB(9,11,16),   W=Color3.fromRGB(255,255,255), S=Color3.fromRGB(145,175,205), C=Color3.fromRGB(70,240,255),  R=Color3.fromRGB(255,215,65)}},
+	{N="NYAN CAT",    C=69420, G=nyanGrid,    P={O=Color3.fromRGB(18,12,24), B=Color3.fromRGB(245,195,125), P=Color3.fromRGB(255,145,205), S=Color3.fromRGB(255,65,155),  G=Color3.fromRGB(155,160,175), W=Color3.fromRGB(255,255,255), E=Color3.fromRGB(20,20,25)}, Tribute=true, Nyan=true},
+}
+
+local function applyShipSkin(targetFrame, def)
+	if def.Nyan then
+		local trail = Instance.new("Frame", targetFrame); trail.Name = "NyanRainbow"; trail.Size = UDim2.fromOffset(18, 18); trail.Position = UDim2.fromOffset(6, 24); trail.BackgroundTransparency = 1; trail.ZIndex = targetFrame.ZIndex - 1
+		local cols = {}; for i, col in ipairs(rainbowColors) do local st = Instance.new("Frame", trail); st.Size = UDim2.fromOffset(3, 16); st.Position = UDim2.fromOffset((i-1)*3, 0); st.BackgroundColor3 = col; st.BorderSizePixel = 0; st.ZIndex = trail.ZIndex; cols[i] = st end
+		local t = 0; local conn; conn = RunService.RenderStepped:Connect(function(dt) if not trail.Parent then conn:Disconnect() return end; t += dt; for i, st in ipairs(cols) do st.Position = UDim2.fromOffset((i-1)*3, math.floor(math.sin(t*14+i*0.9)*2)) end end)
+	end
+	for r = 1, #def.G do
+		local rowStr, c = def.G[r], 1
+		while c <= #rowStr do
+			local ch = string.sub(rowStr, c, c); local col = def.P[ch]
+			if col then
+				local sC = c; while c < #rowStr and string.sub(rowStr, c+1, c+1) == ch do c += 1 end
+				local p = Instance.new("Frame", targetFrame); p.Size = UDim2.fromOffset((c-sC+1)*2, 2); p.Position = UDim2.fromOffset((sC-1)*2, (r-1)*2); p.BackgroundColor3 = col; p.BorderSizePixel = 0; p.ZIndex = targetFrame.ZIndex
+			end; c += 1
+		end
+	end
+end
+
+local G = {
+	A={"01110","10001","10001","01110","10001","10001","10001"}, B={"11110","10001","10001","01110","10001","10001","11110"},
+	C={"01111","10000","10000","10000","10000","10000","01111"}, D={"11110","10001","10001","10001","10001","10001","11110"},
+	E={"11111","10000","10000","01111","10000","10000","11111"}, F={"11111","10000","10000","01111","10000","10000","10000"},
+	G={"01111","10000","10000","10111","10001","10001","01111"}, H={"10001","10001","10001","01110","10001","10001","10001"},
+	I={"11111","00100","00100","00100","00100","00100","11111"}, J={"00111","00010","00010","00010","10010","10010","01100"},
+	K={"10001","10010","10100","01000","10100","10010","10001"}, L={"10000","10000","10000","10000","10000","10000","01111"},
+	M={"10001","11011","10101","10001","10001","10001","10001"}, N={"10001","11001","10101","10011","10001","10001","10001"},
+	O={"01110","10001","10001","10001","10001","10001","01110"}, P={"11110","10001","10001","01110","10000","10000","00000"},
+	Q={"01110","10001","10001","10001","10101","10010","01101"}, R={"11110","10001","10001","01110","10100","10010","10001"},
+	S={"01111","10000","10000","01110","00001","00001","11110"}, T={"11111","00100","00100","00100","00100","00100","00100"},
+	U={"10001","10001","10001","10001","10001","10001","01110"}, V={"10001","10001","10001","10001","10001","01010","00100"},
+	W={"10001","10001","10001","10001","10101","11011","10001"}, X={"10001","10001","01010","00100","01010","10001","10001"},
+	Y={"10001","10001","01010","00100","00100","00100","00100"}, Z={"11111","00001","00010","00100","01000","10000","11111"},
+	["0"]={"01110","10011","10101","10101","11001","10001","01110"}, ["1"]={"00100","01100","00100","00100","00100","00100","01110"},
+	["2"]={"01110","10001","00001","00110","01000","10000","11111"}, ["3"]={"11110","00001","00001","01110","00001","00001","11110"},
+	["4"]={"00010","00110","01010","10010","01111","00010","00010"}, ["5"]={"11111","10000","11110","00001","00001","10001","01110"},
+	["6"]={"01110","10000","11110","10001","10001","10001","01110"}, ["7"]={"11111","00001","00010","00100","01000","01000","01000"},
+	["8"]={"01110","10001","10001","01110","10001","10001","01110"}, ["9"]={"01110","10001","10001","01111","00001","00001","01110"},
+	[":"]={"00000","00100","00100","00000","00100","00100","00000"}, ["-"]={"00000","00000","00000","11111","00000","00000","00000"},
+	["$"]={"00100","01111","10100","01110","00101","11110","00100"}, ["#"]={"01010","11111","01010","01010","11111","01010","00000"},
+	["/"]={"00001","00010","00010","00100","01000","01000","10000"}, ["."]={"00000","00000","00000","00000","00000","01100","01100"},
+	["["]={"01110","01000","01000","01000","01000","01000","01110"}, ["]"]={"01110","00010","00010","00010","00010","00010","01110"},
+	["<"]={"00010","00100","01000","10000","01000","00100","00010"}, [">"]={"01000","00100","00010","00001","00010","00100","01000"},
+	["+"]={"00000","00100","00100","11111","00100","00100","00000"}, [" "]={"00000","00000","00000","00000","00000","00000","00000"},
+}
+
+local function draw(parent, txt, y, px, col, xOvr, zOvr)
+	txt = string.upper(tostring(txt))
+	local step = 6 * px; local w = math.max(1, #txt * step - px)
+	local box = Instance.new("Frame"); box.Size = UDim2.fromOffset(w, 7 * px)
+	box.Position = xOvr and UDim2.fromOffset(xOvr, y) or UDim2.new(0.5, -w / 2, 0, y)
+	box.BackgroundTransparency = 1; box.ZIndex = zOvr or 95
+	for i = 1, #txt do
+		local g = G[string.sub(txt, i, i)] or G[" "]; local ox = (i - 1) * step
+		for r = 1, 7 do
+			local row, c = g[r], 1
+			while c <= 5 do
+				if string.sub(row, c, c) == "1" then
+					local sC = c; while c < 5 and string.sub(row, c+1, c+1) == "1" do c += 1 end
+					local p = Instance.new("Frame", box); p.Size = UDim2.fromOffset((c-sC+1)*px, px); p.Position = UDim2.fromOffset(ox+(sC-1)*px, (r-1)*px)
+					p.BackgroundColor3 = col or Color3.new(1,1,1); p.BorderSizePixel = 0; p.ZIndex = zOvr or 95
+				end; c += 1
+			end
+		end
+	end
+	box.Parent = parent; return box
+end
+
+local function addBrackets(parent, w, h, col, z)
+	for _, c in ipairs({{0,0,1,1},{w,0,-1,1},{0,h,1,-1},{w,h,-1,-1}}) do
+		local bx = Instance.new("Frame", parent); bx.Size = UDim2.fromOffset(12, 2); bx.Position = UDim2.fromOffset(c[1] + (c[3]<0 and -12 or 0), c[2]); bx.BackgroundColor3 = col; bx.BorderSizePixel = 0; bx.ZIndex = z
+		local by = Instance.new("Frame", parent); by.Size = UDim2.fromOffset(2, 12); by.Position = UDim2.fromOffset(c[1] + (c[3]<0 and -2 or 0), c[2] + (c[4]<0 and -12 or 0)); by.BackgroundColor3 = col; by.BorderSizePixel = 0; by.ZIndex = z
+	end
+end
+
+local hubGui = Instance.new("ScreenGui"); hubGui.Name = "SoulbreakerHubUI"; hubGui.IgnoreGuiInset = true; hubGui.ResetOnSpawn = false; hubGui.DisplayOrder = 90; hubGui.Enabled = false; hubGui.Parent = pGui
+local bg = Instance.new("Frame", hubGui); bg.Size = UDim2.fromScale(1, 1); bg.BackgroundColor3 = Color3.fromRGB(4, 5, 10); bg.BorderSizePixel = 0
+
+local hubRoot = Instance.new("Frame", bg); hubRoot.AnchorPoint = Vector2.new(0.5, 0.5); hubRoot.Size = UDim2.fromOffset(900, 420); hubRoot.Position = UDim2.fromScale(0.5, 0.5); hubRoot.BackgroundTransparency = 1
+local hubScale = Instance.new("UIScale", hubRoot)
+local function updateScale() local cam = workspace.CurrentCamera; if cam and cam.ViewportSize.Y > 0 then hubScale.Scale = math.min(1, (cam.ViewportSize.X * 0.92) / 900, (cam.ViewportSize.Y * 0.85) / 420) end end
+updateScale(); workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function() local c = workspace.CurrentCamera; if c then c:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale) end; updateScale() end)
+if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale) end
+
+local panel = Instance.new("Frame", hubRoot); panel.Size = UDim2.fromOffset(540, 420); panel.BackgroundColor3 = Color3.fromRGB(7, 10, 18); panel.BorderSizePixel = 0
+Instance.new("UIStroke", panel).Color = Color3.fromRGB(40, 130, 175); panel:FindFirstChildOfClass("UIStroke").Thickness = 2
+addBrackets(panel, 540, 420, Color3.fromRGB(70, 235, 255), 97)
+local content = Instance.new("Frame", panel); content.Size = UDim2.fromScale(1, 1); content.BackgroundTransparency = 1
+
+local feedPanel = Instance.new("Frame", hubRoot); feedPanel.Size = UDim2.fromOffset(340, 420); feedPanel.Position = UDim2.fromOffset(560, 0); feedPanel.BackgroundColor3 = Color3.fromRGB(7, 10, 18); feedPanel.BorderSizePixel = 0
+Instance.new("UIStroke", feedPanel).Color = Color3.fromRGB(40, 130, 175); feedPanel:FindFirstChildOfClass("UIStroke").Thickness = 2
+addBrackets(feedPanel, 340, 420, Color3.fromRGB(70, 235, 255), 97)
+local feedContent = Instance.new("Frame", feedPanel); feedContent.Size = UDim2.fromScale(1, 1); feedContent.BackgroundTransparency = 1
+
+local crownGrid = {"100010001","110111011","111111111","111111111","111111111"}
+local function drawCrown(parent, x, y) local cr = Instance.new("Frame", parent); cr.Size = UDim2.fromOffset(18, 10); cr.Position = UDim2.fromOffset(x, y); cr.BackgroundTransparency = 1; cr.ZIndex = 98
+	for r = 1, 5 do for c = 1, 9 do if string.sub(crownGrid[r], c, c) == "1" then local p = Instance.new("Frame", cr); p.Size = UDim2.fromOffset(2, 2); p.Position = UDim2.fromOffset((c-1)*2, (r-1)*2); p.BackgroundColor3 = Color3.fromRGB(255,215,50); p.BorderSizePixel = 0; p.ZIndex = 98 end end end
+end
+
+local function trimName(s, maxLen) s = tostring(s or "PLAYER"); return (#s > maxLen) and string.sub(s, 1, maxLen) or s end
+local function getServerFallback(attrName, defaultVal)
+	local rows = {}; for _, p in ipairs(Players:GetPlayers()) do table.insert(rows, {Name = p.Name, Val = p:GetAttribute(attrName) or defaultVal, IsMe = (p == plr)}) end
+	table.sort(rows, function(a, b) return a.Val > b.Val end); for i, r in ipairs(rows) do r.Rank = i end; return rows
+end
+local function fetchBoard(mode)
+	local rfName = (mode == "SCORE" and "GetTop5Leaderboard") or (mode == "WAVE" and "GetTopWaveLeaderboard") or "GetTopDonatorsLeaderboard"
+	local rf = ReplicatedStorage:FindFirstChild(rfName); local res = rf and rf:InvokeServer(); local list = (res and res.List) or {}
+	if #list == 0 then list = (mode == "SCORE" and getServerFallback("BestScore", 0)) or (mode == "WAVE" and getServerFallback("BestWave", 1)) or getServerFallback("Donated", 0) end
+	return list, res and res.MyRank
+end
+
+local function rankColor(r, isMe)
+	if isMe then return Color3.fromRGB(70, 240, 255) end
+	if r == 1 then return Color3.fromRGB(255, 220, 70) elseif r == 2 then return Color3.fromRGB(205, 220, 235) elseif r == 3 then return Color3.fromRGB(220, 145, 75) end
+	return Color3.fromRGB(215, 225, 240)
+end
+
+local function refreshFeed()
+	feedContent:ClearAllChildren()
+	local h1 = Instance.new("Frame", feedContent); h1.Size = UDim2.fromOffset(336, 36); h1.Position = UDim2.fromOffset(2, 2); h1.BackgroundColor3 = Color3.fromRGB(12, 18, 32); h1.BorderSizePixel = 0
+	draw(h1, "MOST WAVES SURVIVED", 11, 2, Color3.fromRGB(70, 235, 255))
+	local h2 = Instance.new("Frame", feedContent); h2.Size = UDim2.fromOffset(336, 36); h2.Position = UDim2.fromOffset(2, 210); h2.BackgroundColor3 = Color3.fromRGB(12, 18, 32); h2.BorderSizePixel = 0
+	draw(h2, "TOP DONATORS", 11, 2, Color3.fromRGB(255, 215, 65))
+	task.spawn(function()
+		local wList, dList = fetchBoard("WAVE"), fetchBoard("DONATE")
+		if not hubGui.Enabled then return end
+		for i = 1, math.min(5, #wList) do
+			local it = wList[i]; local y = 46 + (i - 1) * 30
+			local rowBg = Instance.new("Frame", feedContent); rowBg.Size = UDim2.fromOffset(316, 24); rowBg.Position = UDim2.fromOffset(12, y - 4)
+			rowBg.BackgroundColor3 = (i % 2 == 1) and Color3.fromRGB(11, 16, 28) or Color3.fromRGB(8, 11, 20); rowBg.BorderSizePixel = 0; rowBg.ZIndex = 93
+			local col = rankColor(it.Rank or i, it.IsMe)
+			draw(feedContent, "#" .. (it.Rank or i) .. " " .. trimName(it.Name, 11), y, 2, col, 20)
+			draw(feedContent, "W" .. tostring(it.Val or 1), y, 2, Color3.fromRGB(255, 235, 110), 270)
+		end
+		for i = 1, math.min(5, #dList) do
+			local it = dList[i]; local y = 254 + (i - 1) * 30
+			local rowBg = Instance.new("Frame", feedContent); rowBg.Size = UDim2.fromOffset(316, 24); rowBg.Position = UDim2.fromOffset(12, y - 4)
+			rowBg.BackgroundColor3 = (i % 2 == 1) and Color3.fromRGB(11, 16, 28) or Color3.fromRGB(8, 11, 20); rowBg.BorderSizePixel = 0; rowBg.ZIndex = 93
+			local col = rankColor(it.Rank or i, it.IsMe)
+			draw(feedContent, "#" .. (it.Rank or i) .. " " .. trimName(it.Name, 11), y, 2, col, 20)
+			draw(feedContent, tostring(it.Val or 0) .. "R$", y, 2, Color3.fromRGB(255, 215, 65), 252)
+		end
+	end)
+end
+
+local tab, sel, sub, bMode, lbPage = "HUB", 1, 1, "SCORE", 1
+local cachedList, cachedRank = {}, nil
+local hubOpts = {"SINGLEPLAYER", "MISSIONS", "UPGRADES", "SETTINGS", "LEADERBOARDS", "SKINS", "DONATIONS"}
+
+local dailyMissions = {
+	{ID="Mission1", Title="COMBAT PATROL", Desc="ELIMINATE 35 ALIEN WARCRAFT", Target=35, Reward=350, Att="Mission1_Prog", Done="Mission1_Done"},
+	{ID="Mission2", Title="SALVAGE HAUL",  Desc="COLLECT 150 CR IN COMBAT",     Target=150,Reward=450, Att="Mission2_Prog", Done="Mission2_Done"},
+	{ID="Mission3", Title="APEX BOUNTY",   Desc="NEUTRALIZE 1 SECTOR BOSS",     Target=1,  Reward=750, Att="Mission3_Prog", Done="Mission3_Done"},
+}
+
+local hubUpgrades = {
+	{ID="Upgrade_Magnet",   L="SALVAGE TRACTOR", D="WIDER AUTO-COLLECT RADIUS",  Max=4, Costs={250, 600, 1500, 3500}},
+	{ID="Upgrade_Hull",     L="REINFORCED CORE",  D="+1 PERMANENT STARTING HEART", Max=3, Costs={500, 1500, 4000}},
+	{ID="Upgrade_FireRate", L="OVERCLOCK DRIVER", D="+6% PERMANENT FIRE RATE",     Max=4, Costs={350, 900, 2200, 5000}},
+	{ID="Upgrade_Shield",   L="STARTING AEGIS",   D="DEPLOY WITH AEGIS SHIELD",    Max=1, Costs={1200}},
+}
+
+local setOpts = {
+	{L="SOUND FX",     D="AMBIENT DRONE + TERMINAL AUDIO", A="SFXEnabled"},
+	{L="CRT FILTER",   D="RETRO SCANLINE OVERLAY",         A="CRTEnabled"},
+	{L="SCREEN SHAKE", D="IMPACT + KILL CAMERA SHUDDER",   A="ShakeEnabled"},
+	{L="AUTO-FIRE",    D="CONTINUOUS WEAPON DISCHARGE",    A="AutoFire"},
+}
+local donOpts = {{L="10 R$ TIP", R="10 R$", ID=0}, {L="50 R$ SUPPORTER", R="50 R$", ID=0}, {L="100 R$ VIP", R="100 R$", ID=0}, {L="500 R$ LEGEND", R="500 R$", ID=0}}
+
+local function makeHeader(titleTxt, titleCol)
+	local hdr = Instance.new("Frame", content); hdr.Size = UDim2.fromOffset(536, 44); hdr.Position = UDim2.fromOffset(2, 2); hdr.BackgroundColor3 = Color3.fromRGB(11, 16, 28); hdr.BorderSizePixel = 0; hdr.ZIndex = 92
+	local sep = Instance.new("Frame", hdr); sep.Size = UDim2.fromOffset(536, 1); sep.Position = UDim2.fromOffset(0, 44); sep.BackgroundColor3 = Color3.fromRGB(40, 120, 165); sep.BorderSizePixel = 0; sep.ZIndex = 93
+	draw(hdr, titleTxt, 13, 2, titleCol or Color3.fromRGB(70, 235, 255), 18)
+	local crTxt = "CR:" .. tostring(plr:GetAttribute("Coins") or 0)
+	local crBox = draw(hdr, crTxt, 13, 2, Color3.fromRGB(255, 220, 85), 522)
+	crBox.AnchorPoint = Vector2.new(1, 0)
+end
+
+local render
+
+local function drawLbPage()
+	content:ClearAllChildren()
+	makeHeader("COMMAND // LEADERBOARDS", Color3.fromRGB(70, 235, 255))
+
+	for idx, m in ipairs({{K="SCORE", L="TOP 100 SCORE"}, {K="WAVE", L="WAVES"}, {K="DONATE", L="DONATORS"}}) do
+		local active = (bMode == m.K)
+		local tb = Instance.new("TextButton", content); tb.Size = UDim2.fromOffset(162, 28); tb.Position = UDim2.fromOffset(18 + (idx - 1) * 171, 56)
+		tb.BackgroundColor3 = active and Color3.fromRGB(16, 40, 62) or Color3.fromRGB(10, 14, 24); tb.BorderSizePixel = 0; tb.Text = ""; tb.ZIndex = 94
+		local st = Instance.new("UIStroke", tb); st.Color = active and Color3.fromRGB(70, 235, 255) or Color3.fromRGB(28, 44, 68); st.Thickness = 1.5
+		draw(tb, m.L, 7, 2, active and Color3.new(1, 1, 1) or Color3.fromRGB(130, 150, 175))
+		tb.MouseButton1Click:Connect(function() bMode = m.K; render() end)
+	end
+
+	draw(content, "YOUR RANK: " .. (cachedRank and ("#" .. cachedRank) or "UNRANKED"), 94, 2, Color3.fromRGB(255, 215, 65), 22)
+
+	local total = math.min(100, #cachedList); local maxPages = math.max(1, math.ceil(total / 8)); lbPage = math.clamp(lbPage, 1, maxPages)
+	if total == 0 then draw(content, "NO RECORDS YET", 200, 2, Color3.new(1, 1, 1))
+	else
+		local sIdx, eIdx = (lbPage - 1) * 8 + 1, math.min(total, lbPage * 8)
+		for idx = sIdx, eIdx do
+			local it = cachedList[idx]; local y = 122 + (idx - sIdx) * 28
+			local rowBg = Instance.new("Frame", content); rowBg.Size = UDim2.fromOffset(500, 24); rowBg.Position = UDim2.fromOffset(20, y - 4)
+			rowBg.BackgroundColor3 = it.IsMe and Color3.fromRGB(14, 34, 52) or ((idx % 2 == 1) and Color3.fromRGB(11, 16, 28) or Color3.fromRGB(8, 11, 20)); rowBg.BorderSizePixel = 0; rowBg.ZIndex = 93
+			local col = rankColor(it.Rank or idx, it.IsMe)
+			draw(content, "#" .. (it.Rank or idx), y, 2, col, 30)
+			if it.IsMe then drawCrown(content, 86, y + 2) end
+			draw(content, trimName(it.Name, 14), y, 2, col, 112)
+			local vStr = (bMode == "SCORE" and tostring(it.Score or it.Val or 0)) or (bMode == "WAVE" and ("W" .. tostring(it.Val or 1))) or (tostring(it.Val or 0) .. "R$")
+			draw(content, vStr, y, 2, (bMode == "DONATE") and Color3.fromRGB(255, 215, 65) or col, 375)
+		end
+	end
+
+	local prevBtn = Instance.new("TextButton", content); prevBtn.Size = UDim2.fromOffset(70, 24); prevBtn.Position = UDim2.fromOffset(20, 368); prevBtn.BackgroundColor3 = Color3.fromRGB(14, 22, 38); prevBtn.BorderSizePixel = 0; prevBtn.Text = ""; prevBtn.ZIndex = 94
+	draw(prevBtn, "< [A]", 5, 2, Color3.fromRGB(140, 195, 225))
+	prevBtn.MouseButton1Click:Connect(function() lbPage = math.max(1, lbPage - 1); drawLbPage() end)
+
+	draw(content, "PAGE " .. lbPage .. "/" .. maxPages .. "  [X] BACK", 373, 2, Color3.fromRGB(145, 160, 185))
+
+	local nextBtn = Instance.new("TextButton", content); nextBtn.Size = UDim2.fromOffset(70, 24); nextBtn.Position = UDim2.fromOffset(450, 368); nextBtn.BackgroundColor3 = Color3.fromRGB(14, 22, 38); nextBtn.BorderSizePixel = 0; nextBtn.Text = ""; nextBtn.ZIndex = 94
+	draw(nextBtn, "[D] >", 5, 2, Color3.fromRGB(140, 195, 225))
+	nextBtn.MouseButton1Click:Connect(function() lbPage += 1; drawLbPage() end)
+end
+
+render = function()
+	content:ClearAllChildren()
+	if tab == "HUB" then
+		panel.Position = UDim2.fromOffset(0, 0); feedPanel.Visible = true
+		makeHeader("SOULBREAKER // COMMAND", Color3.fromRGB(70, 235, 255))
+
+		local perkBanner = Instance.new("Frame", content); perkBanner.Size = UDim2.fromOffset(500, 24); perkBanner.Position = UDim2.fromOffset(20, 52)
+		perkBanner.BackgroundColor3 = isMember and Color3.fromRGB(12, 35, 42) or Color3.fromRGB(22, 18, 12); perkBanner.BorderSizePixel = 0
+		local pStr = isMember and "[ SOUL SOCIETY MEMBER: +500 CR CLAIMED ]" or "[ JOIN SOUL SOCIETY FOR +500 CR & SHIP ]"
+		draw(perkBanner, pStr, 5, 2, isMember and Color3.fromRGB(70, 240, 255) or Color3.fromRGB(255, 215, 65))
+
+		for i, name in ipairs(hubOpts) do
+			local active = (i == sel)
+			local btn = Instance.new("TextButton", content); btn.Size = UDim2.fromOffset(420, 34); btn.Position = UDim2.fromOffset(60, 84 + (i - 1) * 40)
+			btn.BackgroundColor3 = active and Color3.fromRGB(14, 34, 54) or Color3.fromRGB(10, 14, 24); btn.BorderSizePixel = 0; btn.Text = ""; btn.ZIndex = 94
+			local st = Instance.new("UIStroke", btn); st.Color = active and Color3.fromRGB(70, 235, 255) or Color3.fromRGB(28, 42, 65); st.Thickness = active and 2 or 1
+			if active then
+				local bar = Instance.new("Frame", btn); bar.Size = UDim2.fromOffset(4, 34); bar.BackgroundColor3 = Color3.fromRGB(255, 225, 85); bar.BorderSizePixel = 0; bar.ZIndex = 95
+			end
+			draw(btn, name, 8, 2, active and Color3.fromRGB(255, 245, 110) or Color3.fromRGB(220, 230, 245))
+			btn.MouseEnter:Connect(function() if sel ~= i then sel = i; render() end end)
+			btn.MouseButton1Click:Connect(function()
+				if name == "SINGLEPLAYER" then plr:SetAttribute("InGame", true); hubGui.Enabled = false
+				else tab = name; sub = 1; lbPage = 1; render() end
+			end)
+		end
+		draw(content, "[W/S] NAVIGATE   [ENTER / CLICK] SELECT", 380, 2, Color3.fromRGB(120, 140, 165))
+	else
+		panel.Position = UDim2.fromOffset(180, 0); feedPanel.Visible = false
+		if tab == "MISSIONS" then
+			makeHeader("COMMAND // DAILY CONTRACTS", Color3.fromRGB(70, 235, 255))
+			local cd = plr:GetAttribute("MissionResetCountdown") or "MIDNIGHT UTC"
+			draw(content, "DAILY ROTATION // RESETS IN: " .. cd, 56, 1, Color3.fromRGB(145, 180, 210), 24)
+
+			for i, m in ipairs(dailyMissions) do
+				local prog = math.min(m.Target, plr:GetAttribute(m.Att) or 0)
+				local isDone = plr:GetAttribute(m.Done) == true
+				local canClaim = (prog >= m.Target) and not isDone
+				local active = (i == sub)
+
+				local card = Instance.new("TextButton", content); card.Size = UDim2.fromOffset(490, 78); card.Position = UDim2.fromOffset(25, 78 + (i - 1) * 88)
+				card.BackgroundColor3 = active and Color3.fromRGB(14, 32, 52) or Color3.fromRGB(9, 13, 22); card.BorderSizePixel = 0; card.Text = ""; card.ZIndex = 94
+				local st = Instance.new("UIStroke", card); st.Color = canClaim and Color3.fromRGB(255, 215, 65) or (active and Color3.fromRGB(70, 235, 255) or Color3.fromRGB(28, 42, 65)); st.Thickness = (canClaim or active) and 2 or 1
+
+				draw(card, m.Title, 8, 2, canClaim and Color3.fromRGB(255, 245, 100) or Color3.new(1, 1, 1), 16)
+				draw(card, m.Desc, 28, 1, Color3.fromRGB(140, 165, 195), 16)
+
+				local pBg = Instance.new("Frame", card); pBg.Size = UDim2.fromOffset(300, 6); pBg.Position = UDim2.fromOffset(16, 52); pBg.BackgroundColor3 = Color3.fromRGB(18, 24, 38); pBg.BorderSizePixel = 0
+				local pFill = Instance.new("Frame", pBg); pFill.Size = UDim2.fromScale(prog / m.Target, 1); pFill.BackgroundColor3 = canClaim and Color3.fromRGB(255, 215, 65) or Color3.fromRGB(60, 235, 255); pFill.BorderSizePixel = 0
+				draw(card, prog .. "/" .. m.Target, 48, 1, Color3.fromRGB(160, 185, 210), 326)
+
+				local claimBox = Instance.new("Frame", card); claimBox.Size = UDim2.fromOffset(115, 34); claimBox.Position = UDim2.fromOffset(360, 20)
+				claimBox.BackgroundColor3 = canClaim and Color3.fromRGB(22, 65, 45) or (isDone and Color3.fromRGB(18, 22, 32) or Color3.fromRGB(14, 20, 32)); claimBox.BorderSizePixel = 0
+				Instance.new("UIStroke", claimBox).Color = canClaim and Color3.fromRGB(80, 245, 130) or Color3.fromRGB(45, 55, 75)
+				local bTxt = isDone and "CLAIMED" or (canClaim and ("+" .. m.Reward .. " CR") or ("+" .. m.Reward .. " CR"))
+				local bCol = isDone and Color3.fromRGB(120, 130, 150) or (canClaim and Color3.fromRGB(130, 255, 175) or Color3.fromRGB(160, 180, 205))
+				draw(claimBox, bTxt, 10, 2, bCol)
+
+				local function claim()
+					if canClaim then
+						plr:SetAttribute(m.Done, true)
+						plr:SetAttribute("Coins", (plr:GetAttribute("Coins") or 0) + m.Reward)
+						render()
+					end
+				end
+
+				card.MouseEnter:Connect(function() if sub ~= i then sub = i; render() end end)
+				card.MouseButton1Click:Connect(claim)
+			end
+			draw(content, "[ENTER / CLICK] CLAIM CONTRACT   [X] BACK", 374, 2, Color3.fromRGB(120, 140, 165))
+		elseif tab == "UPGRADES" then
+			makeHeader("TECH LAB // PERMANENT SYSTEMS", Color3.fromRGB(70, 235, 255))
+			for i, upg in ipairs(hubUpgrades) do
+				local active = (i == sub)
+				local curRank = plr:GetAttribute(upg.ID) or 0
+				local isMax = curRank >= upg.Max
+				local nextCost = isMax and 0 or upg.Costs[curRank + 1]
+
+				local card = Instance.new("TextButton", content); card.Size = UDim2.fromOffset(480, 60); card.Position = UDim2.fromOffset(30, 64 + (i - 1) * 72)
+				card.BackgroundColor3 = active and Color3.fromRGB(14, 32, 52) or Color3.fromRGB(10, 14, 24); card.BorderSizePixel = 0; card.Text = ""; card.ZIndex = 94
+				local st = Instance.new("UIStroke", card); st.Color = active and Color3.fromRGB(70, 235, 255) or Color3.fromRGB(28, 42, 65); st.Thickness = active and 2 or 1
+				draw(card, upg.L, 10, 2, active and Color3.fromRGB(255, 245, 110) or Color3.new(1, 1, 1), 18)
+				draw(card, upg.D, 34, 1, Color3.fromRGB(130, 155, 185), 18)
+
+				local buyBtn = Instance.new("Frame", card); buyBtn.Size = UDim2.fromOffset(130, 32); buyBtn.Position = UDim2.fromOffset(336, 14)
+				buyBtn.BackgroundColor3 = isMax and Color3.fromRGB(24, 28, 42) or Color3.fromRGB(18, 56, 42); buyBtn.BorderSizePixel = 0; buyBtn.ZIndex = 95
+				Instance.new("UIStroke", buyBtn).Color = isMax and Color3.fromRGB(55, 65, 85) or Color3.fromRGB(70, 235, 140)
+				local btnTxt = isMax and "MAX RANK" or (tostring(nextCost) .. " CR")
+				draw(buyBtn, btnTxt, 8, 2, isMax and Color3.fromRGB(140, 150, 170) or Color3.fromRGB(120, 255, 170))
+
+				card.MouseEnter:Connect(function() if sub ~= i then sub = i; render() end end)
+				card.MouseButton1Click:Connect(function()
+					sub = i
+					if not isMax then
+						local coins = plr:GetAttribute("Coins") or 0
+						if coins >= nextCost then
+							plr:SetAttribute("Coins", coins - nextCost)
+							plr:SetAttribute(upg.ID, curRank + 1)
+							render()
+						end
+					end
+				end)
+			end
+			draw(content, "[ENTER / CLICK] UPGRADE   [X] BACK", 374, 2, Color3.fromRGB(120, 140, 165))
+		elseif tab == "SETTINGS" then
+			makeHeader("SYSTEMS // OPTIONS", Color3.fromRGB(70, 235, 255))
+			for i, item in ipairs(setOpts) do
+				local active = (i == sub)
+				local isOn = (plr:GetAttribute(item.A) == true)
+				local card = Instance.new("TextButton", content); card.Size = UDim2.fromOffset(480, 56); card.Position = UDim2.fromOffset(30, 68 + (i - 1) * 68)
+				card.BackgroundColor3 = active and Color3.fromRGB(14, 30, 48) or Color3.fromRGB(10, 14, 24); card.BorderSizePixel = 0; card.Text = ""; card.ZIndex = 94
+				local st = Instance.new("UIStroke", card); st.Color = active and Color3.fromRGB(70, 235, 255) or Color3.fromRGB(28, 42, 65); st.Thickness = active and 2 or 1
+				draw(card, item.L, 10, 2, active and Color3.fromRGB(255, 245, 110) or Color3.new(1, 1, 1), 18)
+				draw(card, item.D, 32, 1, Color3.fromRGB(130, 155, 185), 18)
+
+				local pill = Instance.new("Frame", card); pill.Size = UDim2.fromOffset(78, 28); pill.Position = UDim2.fromOffset(386, 14)
+				pill.BackgroundColor3 = isOn and Color3.fromRGB(18, 65, 68) or Color3.fromRGB(24, 28, 42); pill.BorderSizePixel = 0; pill.ZIndex = 95
+				Instance.new("UIStroke", pill).Color = isOn and Color3.fromRGB(65, 240, 210) or Color3.fromRGB(65, 75, 95)
+				draw(pill, isOn and "ON" or "OFF", 7, 2, isOn and Color3.fromRGB(145, 255, 230) or Color3.fromRGB(135, 145, 165))
+
+				card.MouseEnter:Connect(function() if sub ~= i then sub = i; render() end end)
+				card.MouseButton1Click:Connect(function() sub = i; plr:SetAttribute(item.A, not isOn); render() end)
+			end
+			draw(content, "[ENTER / CLICK] TOGGLE   [X] BACK", 374, 2, Color3.fromRGB(120, 140, 165))
+		elseif tab == "LEADERBOARDS" then
+			makeHeader("COMMAND // LEADERBOARDS", Color3.fromRGB(70, 235, 255))
+			draw(content, "FETCHING GLOBAL TELEMETRY...", 190, 2, Color3.fromRGB(140, 185, 215))
+			local reqMode = bMode
+			task.spawn(function() local list, myRank = fetchBoard(reqMode); if tab ~= "LEADERBOARDS" or bMode ~= reqMode then return end; cachedList, cachedRank, lbPage = list, myRank, 1; drawLbPage() end)
+		elseif tab == "SKINS" then
+			-- 40-SHIP GRID HANGAR WITH LEGENDARY TRIBUTE INDICATORS
+			makeHeader("HANGAR // 40-PILOT SHIP MATRIX", Color3.fromRGB(70, 235, 255))
+
+			local own = plr:GetAttribute("OwnedSkins") or "INVADER-78"
+			local eq = plr:GetAttribute("ShipSkin") or "INVADER-78"
+			local SKINS_PER_PAGE = 8
+			local totalPages = math.ceil(#SkinList / SKINS_PER_PAGE)
+			local curPage = math.clamp(math.ceil(sub / SKINS_PER_PAGE), 1, totalPages)
+			local startIdx = (curPage - 1) * SKINS_PER_PAGE + 1
+			local endIdx = math.min(#SkinList, curPage * SKINS_PER_PAGE)
+
+			-- Left Side: 4x2 Selectable Grid
+			local gridBox = Instance.new("Frame", content)
+			gridBox.Size = UDim2.fromOffset(280, 290); gridBox.Position = UDim2.fromOffset(18, 54)
+			gridBox.BackgroundColor3 = Color3.fromRGB(8, 11, 20); gridBox.BorderSizePixel = 0; gridBox.ZIndex = 93
+			Instance.new("UIStroke", gridBox).Color = Color3.fromRGB(30, 60, 90)
+
+			for i = startIdx, endIdx do
+				local sk = SkinList[i]
+				local isOwned = (sk.C == 0) or (table.find(string.split(own, ","), sk.N) ~= nil)
+				local isEquipped = (eq == sk.N)
+				local isSelected = (sub == i)
+				local isTribute = (sk.Tribute == true)
+
+				local colIdx = (i - startIdx) % 4
+				local rowIdx = math.floor((i - startIdx) / 4)
+				local card = Instance.new("TextButton", gridBox)
+				card.Size = UDim2.fromOffset(60, 115)
+				card.Position = UDim2.fromOffset(10 + colIdx * 67, 10 + rowIdx * 125)
+				card.BackgroundColor3 = isSelected and Color3.fromRGB(18, 42, 68) or Color3.fromRGB(11, 16, 28)
+				card.BorderSizePixel = 0; card.Text = ""; card.ZIndex = 94
+
+				local st = Instance.new("UIStroke", card)
+				st.Color = isSelected and Color3.fromRGB(255, 225, 85) or (isTribute and Color3.fromRGB(255, 215, 65) or (isEquipped and Color3.fromRGB(60, 235, 255) or Color3.fromRGB(28, 44, 68)))
+				st.Thickness = isSelected and 2 or 1
+
+				local miniP = Instance.new("Frame", card)
+				miniP.Size = UDim2.fromOffset(30, 28); miniP.Position = UDim2.fromOffset(15, 12); miniP.BackgroundTransparency = 1; miniP.ZIndex = 95
+				Instance.new("UIScale", miniP).Scale = 0.95
+				applyShipSkin(miniP, sk)
+
+				local shortName = trimName(sk.N, 6)
+				draw(card, shortName, 58, 1, isSelected and Color3.fromRGB(255, 245, 100) or Color3.fromRGB(175, 195, 220), 4)
+
+				local tagCol = isEquipped and Color3.fromRGB(60, 235, 255) or (isOwned and Color3.fromRGB(80, 245, 140) or Color3.fromRGB(255, 215, 65))
+				local tagTxt = isEquipped and "EQ" or (isTribute and "LEGEND" or (isOwned and "OWN" or (sk.C >= 1000 and (math.floor(sk.C/1000) .. "K") or tostring(sk.C))))
+				draw(card, tagTxt, 88, 1, tagCol, 4)
+
+				card.MouseButton1Click:Connect(function()
+					sub = i
+					render()
+				end)
+			end
+
+			-- Grid Navigator Footer (< [Q]  PG 1/5  [E] >)
+			local qBtn = Instance.new("TextButton", gridBox)
+			qBtn.Size = UDim2.fromOffset(60, 24); qBtn.Position = UDim2.fromOffset(10, 260); qBtn.BackgroundColor3 = Color3.fromRGB(12, 18, 32); qBtn.BorderSizePixel = 0; qBtn.Text = ""; qBtn.ZIndex = 94
+			draw(qBtn, "< [Q]", 5, 2, Color3.fromRGB(140, 195, 225))
+			qBtn.MouseButton1Click:Connect(function()
+				curPage = (curPage - 2) % totalPages + 1
+				sub = (curPage - 1) * SKINS_PER_PAGE + 1
+				render()
+			end)
+
+			draw(gridBox, "PG " .. curPage .. "/" .. totalPages, 265, 2, Color3.fromRGB(145, 160, 185), 115)
+
+			local eBtn = Instance.new("TextButton", gridBox)
+			eBtn.Size = UDim2.fromOffset(60, 24); eBtn.Position = UDim2.fromOffset(210, 260); eBtn.BackgroundColor3 = Color3.fromRGB(12, 18, 32); eBtn.BorderSizePixel = 0; eBtn.Text = ""; eBtn.ZIndex = 94
+			draw(eBtn, "[E] >", 5, 2, Color3.fromRGB(140, 195, 225))
+			eBtn.MouseButton1Click:Connect(function()
+				curPage = curPage % totalPages + 1
+				sub = (curPage - 1) * SKINS_PER_PAGE + 1
+				render()
+			end)
+
+			-- Right Side: Active Showcase Bay
+			local selSkin = SkinList[sub]
+			local isSelOwned = (selSkin.C == 0) or (table.find(string.split(own, ","), selSkin.N) ~= nil)
+			local isSelEq = (eq == selSkin.N)
+
+			local bay = Instance.new("Frame", content)
+			bay.Size = UDim2.fromOffset(215, 290); bay.Position = UDim2.fromOffset(308, 54)
+			bay.BackgroundColor3 = Color3.fromRGB(8, 11, 20); bay.BorderSizePixel = 0; bay.ZIndex = 93
+			Instance.new("UIStroke", bay).Color = Color3.fromRGB(40, 130, 175)
+			addBrackets(bay, 215, 290, selSkin.Tribute and Color3.fromRGB(255, 215, 65) or Color3.fromRGB(70, 235, 255), 96)
+
+			draw(bay, selSkin.Tribute and "TRIBUTE LEGEND" or "INSPECTION BAY", 12, 2, selSkin.Tribute and Color3.fromRGB(255, 215, 65) or Color3.fromRGB(70, 235, 255), 16)
+			draw(bay, "#" .. string.format("%02d", sub), 12, 2, Color3.fromRGB(145, 165, 195), 175)
+
+			local bayPrev = Instance.new("Frame", bay)
+			bayPrev.Size = UDim2.fromOffset(30, 32); bayPrev.Position = UDim2.fromOffset(80, 56); bayPrev.BackgroundTransparency = 1; bayPrev.ZIndex = 97
+			Instance.new("UIScale", bayPrev).Scale = 2.4
+			applyShipSkin(bayPrev, selSkin)
+
+			draw(bay, selSkin.N, 142, 2, selSkin.P.W)
+			draw(bay, "TYPE: " .. (selSkin.Tribute and "RETRO TRIBUTE" or (selSkin.Nyan and "COSMIC" or (selSkin.G == heavyGrid and "HEAVY HULL" or "INTERCEPTOR"))), 166, 1, Color3.fromRGB(140, 165, 195))
+
+			local actBtn = Instance.new("TextButton", bay)
+			actBtn.Size = UDim2.fromOffset(185, 42); actBtn.Position = UDim2.fromOffset(15, 225)
+			actBtn.BackgroundColor3 = isSelEq and Color3.fromRGB(18, 52, 62) or (isSelOwned and Color3.fromRGB(18, 56, 42) or Color3.fromRGB(16, 26, 44))
+			actBtn.BorderSizePixel = 0; actBtn.Text = ""; actBtn.ZIndex = 95
+			Instance.new("UIStroke", actBtn).Color = isSelEq and Color3.fromRGB(70, 240, 220) or (isSelOwned and Color3.fromRGB(80, 245, 130) or Color3.fromRGB(255, 215, 65))
+
+			local btnMsg = isSelEq and "EQUIPPED" or (isSelOwned and "EQUIP [ENTER]" or ("UNLOCK " .. selSkin.C .. " CR"))
+			local btnCol = isSelEq and Color3.fromRGB(130, 255, 235) or (isSelOwned and Color3.fromRGB(120, 255, 170) or Color3.fromRGB(255, 235, 95))
+			draw(actBtn, btnMsg, 14, 2, btnCol)
+
+			local function buyOrEquip()
+				local cn = plr:GetAttribute("Coins") or 0
+				if isSelOwned then
+					plr:SetAttribute("ShipSkin", selSkin.N)
+				elseif cn >= selSkin.C then
+					plr:SetAttribute("Coins", cn - selSkin.C)
+					plr:SetAttribute("OwnedSkins", own .. "," .. selSkin.N)
+					plr:SetAttribute("ShipSkin", selSkin.N)
+				end
+				render()
+			end
+			actBtn.MouseButton1Click:Connect(buyOrEquip)
+
+			draw(content, "[CLICK / WASD] SELECT   [Q/E] PAGE   [X] BACK", 374, 2, Color3.fromRGB(120, 140, 165))
+		elseif tab == "DONATIONS" then
+			makeHeader("SUPPORT // DONATIONS", Color3.fromRGB(255, 215, 65))
+			for i, d in ipairs(donOpts) do
+				local active = (i == sub)
+				local card = Instance.new("TextButton", content); card.Size = UDim2.fromOffset(440, 52); card.Position = UDim2.fromOffset(50, 74 + (i - 1) * 66)
+				card.BackgroundColor3 = active and Color3.fromRGB(32, 26, 14) or Color3.fromRGB(10, 14, 24); card.BorderSizePixel = 0; card.Text = ""; card.ZIndex = 94
+				local st = Instance.new("UIStroke", card); st.Color = active and Color3.fromRGB(255, 215, 65) or Color3.fromRGB(45, 50, 65); st.Thickness = active and 2 or 1
+				draw(card, d.L, 18, 2, active and Color3.fromRGB(255, 245, 120) or Color3.new(1, 1, 1), 24)
+				draw(card, d.R, 18, 2, Color3.fromRGB(255, 215, 65), 355)
+				card.MouseEnter:Connect(function() if sub ~= i then sub = i; render() end end)
+				card.MouseButton1Click:Connect(function() if d.ID > 0 then MarketplaceService:PromptProductPurchase(plr, d.ID) end end)
+			end
+			draw(content, "[ENTER / CLICK] SUPPORT   [X] BACK", 374, 2, Color3.fromRGB(120, 140, 165))
+		end
+	end
+end
+
+local function checkHub()
+	if plr:GetAttribute("ReadyForStage") and not plr:GetAttribute("InGame") then if not hubGui.Enabled then tab = "HUB"; sel = 1; hubGui.Enabled = true; render(); refreshFeed() end
+	elseif plr:GetAttribute("InGame") then hubGui.Enabled = false end
+end
+checkHub(); plr:GetAttributeChangedSignal("ReadyForStage"):Connect(checkHub); plr:GetAttributeChangedSignal("InGame"):Connect(checkHub)
+
+UserInputService.InputBegan:Connect(function(inp, gameProcessed)
+	if gameProcessed or not hubGui.Enabled then return end
+	local k = inp.KeyCode
+	if tab == "HUB" then
+		if k == Enum.KeyCode.Up or k == Enum.KeyCode.W then sel = (sel - 2) % #hubOpts + 1; render()
+		elseif k == Enum.KeyCode.Down or k == Enum.KeyCode.S then sel = sel % #hubOpts + 1; render()
+		elseif k == Enum.KeyCode.Return or k == Enum.KeyCode.Space or k == Enum.KeyCode.Z then
+			local opt = hubOpts[sel]
+			if opt == "SINGLEPLAYER" then plr:SetAttribute("InGame", true); hubGui.Enabled = false
+			else tab = opt; sub = 1; lbPage = 1; render() end
+		end
+	else
+		if k == Enum.KeyCode.X or k == Enum.KeyCode.Backspace then tab = "HUB"; render(); refreshFeed(); return end
+		if tab == "MISSIONS" then
+			if k == Enum.KeyCode.Up or k == Enum.KeyCode.W then sub = (sub - 2) % #dailyMissions + 1; render()
+			elseif k == Enum.KeyCode.Down or k == Enum.KeyCode.S then sub = sub % #dailyMissions + 1; render()
+			elseif k == Enum.KeyCode.Return or k == Enum.KeyCode.Space or k == Enum.KeyCode.Z then
+				local m = dailyMissions[sub]
+				local prog = math.min(m.Target, plr:GetAttribute(m.Att) or 0)
+				local isDone = plr:GetAttribute(m.Done) == true
+				if prog >= m.Target and not isDone then
+					plr:SetAttribute(m.Done, true)
+					plr:SetAttribute("Coins", (plr:GetAttribute("Coins") or 0) + m.Reward)
+					render()
+				end
+			end
+			return
+		end
+		if tab == "LEADERBOARDS" then
+			if k == Enum.KeyCode.Tab then bMode = (bMode == "SCORE" and "WAVE") or (bMode == "WAVE" and "DONATE") or "SCORE"; render()
+			elseif k == Enum.KeyCode.Left or k == Enum.KeyCode.A then lbPage = math.max(1, lbPage - 1); drawLbPage()
+			elseif k == Enum.KeyCode.Right or k == Enum.KeyCode.D then lbPage += 1; drawLbPage() end
+			return
+		end
+		if tab == "SKINS" then
+			local SKINS_PER_PAGE = 8
+			local totalPages = math.ceil(#SkinList / SKINS_PER_PAGE)
+			local curPage = math.ceil(sub / SKINS_PER_PAGE)
+
+			if k == Enum.KeyCode.Q then
+				curPage = (curPage - 2) % totalPages + 1
+				sub = (curPage - 1) * SKINS_PER_PAGE + 1
+				render()
+			elseif k == Enum.KeyCode.E then
+				curPage = curPage % totalPages + 1
+				sub = (curPage - 1) * SKINS_PER_PAGE + 1
+				render()
+			elseif k == Enum.KeyCode.Left or k == Enum.KeyCode.A then
+				sub = math.max(1, sub - 1); render()
+			elseif k == Enum.KeyCode.Right or k == Enum.KeyCode.D then
+				sub = math.min(#SkinList, sub + 1); render()
+			elseif k == Enum.KeyCode.Up or k == Enum.KeyCode.W then
+				sub = math.max(1, sub - 4); render()
+			elseif k == Enum.KeyCode.Down or k == Enum.KeyCode.S then
+				sub = math.min(#SkinList, sub + 4); render()
+			elseif k == Enum.KeyCode.Return or k == Enum.KeyCode.Space or k == Enum.KeyCode.Z then
+				local sk = SkinList[sub]
+				local own = plr:GetAttribute("OwnedSkins") or "INVADER-78"
+				local cn = plr:GetAttribute("Coins") or 0
+				local isOwned = (sk.C == 0) or (table.find(string.split(own, ","), sk.N) ~= nil)
+				if isOwned then
+					plr:SetAttribute("ShipSkin", sk.N)
+				elseif cn >= sk.C then
+					plr:SetAttribute("Coins", cn - sk.C)
+					plr:SetAttribute("OwnedSkins", own .. "," .. sk.N)
+					plr:SetAttribute("ShipSkin", sk.N)
+				end
+				render()
+			end
+			return
+		end
+		if tab == "UPGRADES" then
+			if k == Enum.KeyCode.Up or k == Enum.KeyCode.W then sub = (sub - 2) % #hubUpgrades + 1; render()
+			elseif k == Enum.KeyCode.Down or k == Enum.KeyCode.S then sub = sub % #hubUpgrades + 1; render()
+			elseif k == Enum.KeyCode.Return or k == Enum.KeyCode.Space or k == Enum.KeyCode.Z then
+				local upg = hubUpgrades[sub]
+				local curRank = plr:GetAttribute(upg.ID) or 0
+				if curRank < upg.Max then
+					local cost = upg.Costs[curRank + 1]
+					local coins = plr:GetAttribute("Coins") or 0
+					if coins >= cost then
+						plr:SetAttribute("Coins", coins - cost)
+						plr:SetAttribute(upg.ID, curRank + 1)
+						render()
+					end
+				end
+			end
+			return
+		end
+		if k == Enum.KeyCode.Up or k == Enum.KeyCode.W then sub = (sub - 2) % 4 + 1; render()
+		elseif k == Enum.KeyCode.Down or k == Enum.KeyCode.S then sub = sub % 4 + 1; render()
+		elseif k == Enum.KeyCode.Return or k == Enum.KeyCode.Space or k == Enum.KeyCode.Z then
+			if tab == "SETTINGS" then local a = setOpts[sub].A; plr:SetAttribute(a, not plr:GetAttribute(a)); render()
+			elseif tab == "DONATIONS" then local id = donOpts[sub].ID; if id > 0 then MarketplaceService:PromptProductPurchase(plr, id) end end
+		end
+	end
+end)

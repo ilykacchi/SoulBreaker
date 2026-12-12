@@ -1,0 +1,420 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+if player:GetAttribute("Score") == nil then player:SetAttribute("Score", 0) end
+if player:GetAttribute("Coins") == nil then player:SetAttribute("Coins", 0) end
+if player:GetAttribute("Wave") == nil then player:SetAttribute("Wave", 1) end
+if player:GetAttribute("ShipHP") == nil then player:SetAttribute("ShipHP", 5) end
+if player:GetAttribute("MaxShipHP") == nil then player:SetAttribute("MaxShipHP", 5) end
+if player:GetAttribute("GameOver") == nil then player:SetAttribute("GameOver", false) end
+
+-- 12 Distinct 15x14 Pixel-Art Chassis Grids
+local defaultGrid = {".......O.......","......OWO......","......OWO......",".....OWCWO.....",".....OWCWO.....","....OWCCCWO....","...OOWWWWSOO...","..OOWWWWWWROO..",".OOWSWWWWWWSOO.","OORWWWSWWSWWROO","OCWWWWWWWWWWWCO","OOWW.OWWWO.WWOO","OO...OWWWO...OO","......OOO......"}
+local heavyGrid   = {".......O.......","......OWO......","....O.OWO.O....","....OWCCCWO....","...OOWCCCWOO...","..OOWWWWWWWOO..",".OOWSWWWWWWSOO.","OORWWWSWWSWWROO","OCWWWWWWWWWWWCO","OCWWRWWWWWRWWCO","OOWW.OWWWO.WWOO","OO...OWWWO...OO",".....O...O.....","..............."}
+local nyanGrid    = {"...............","..OOOOOOOOOOO..",".OBBBBBBBBBBBO.","OBBPPPPPPPPPBBO","OBPPSPPPPPSPBO.","OBPPPPPOOOOPBO.","OBPPSPOGGGGPO..","OBPPPPOGEWEGPO.","OBPPSPOGGGGGGGO","OBPPPPOGGEWGGGO",".OBBBBOGGGGGGO.","..OGG.OOOOOOO..","..OO..OO...OO..","..............."}
+local invaderGrid = {"...O.......O...","...OO.....OO...","...OSOOOOOS0...","..OSSWWWWWSSO..",".OSSWCWWWCWSSO.","OSSSWWWWWWWSSSO","OS.OSSWWWSSO.SO","O..OSSOOOSSO..O","...O.......O...","...O.OO.OO.O...","..O..O...O..O..","...............","...............","..............."}
+local viperGrid   = {".O...........O.",".OWO.......OWO.",".OWCO.....OCWWO",".OWWO.OOO.OWWWO","..OWWOOWOOWWWO.","..OWWSWWWSWWO..","..OOWWWCWWWOO..","...OOWWCWWOO...","....OWWWWWO....","....OOWWWOO....","...OOW.O.WOO...","...OO.....OO...","...............","..............."}
+local arwingGrid  = {".......O.......","......OWO......",".....OWCWO.....","....OOWWWOO....","O...OWWSWWO...O","OC..OWWWWW0..CO",".OWOOWWWWWOOWO.",".OWWWWWCWWWWWO.","OOWWSWWCWWWSWWO","OWW..OWWWO..WWO","OR...OWWWO...RO","O....O.O.O....O","...............","..............."}
+local falconGrid  = {"......OOO......",".....OWWWO.....",".....OWCWO.....","....OWCCCWO....","...OOWWWWWOO...","..OOWWSWSWWOO..",".OOWWWWWWWWWOO.","OORWWWWWWWWWR0O","OWWWWWCWCWWWWWO","OOWWWSWWWSWWWOO","OO..OOWWWOO..OO",".....O...O.....","...............","..............."}
+local tridentGrid = {"..O....O....O..","..OC...W...CO..","..OWO.OWO.OWO..",".OWWOOWCWOWWWO.",".OWSWWWWWWSWWO.",".OWWWWWWWWWWWOO",".OOWWSSSSSWWOO.","..OOWWWCWWWOO..","...OOWWWWWOO...","....OOWWWOO....","....OOWWWOO....","...OOW.O.WOO...","...OO.....OO...","..............."}
+local saucerGrid  = {"...............","....OOOOOOO....","..OOWSSSSSWOO..",".OWWCCCCCCWWWO.","OWWCCWWWWWWCCWO","OWWWWWWWWWWWWWO","OOCWCWWWWWCWCOO",".OOWWWWWWWWWOO.","..OOOWWWWWOOO..","....O.O.O.O....","...............","...............","...............","..............."}
+local phoenixGrid = {".......O.......","..O...OWO...O..",".OWO..OWO..OWO.","OWWWOOWCWOOWWWO","OWWWSWWCWWWSWWO",".OWWWWWWWWWWWOO","..OOWWCCCWWOO..",".OOWWSWWWSWWOO.","OWWW.OWWWO.WWWO","OR...OWWWO...RO","O....O...O....O","...............","...............","..............."}
+local katanaGrid  = {".......O.......",".......W.......","......OWO......","......OWO......",".....OWCWO.....",".....OWCWO.....",".....OWWWO.....","....OOWWWOO....","....OWWCWWO....","...OOWWWWWWOO..","..OOWWWWWWWWOO.","..OOW.OWO.WOO..","..OO..OOO..OO..","..............."}
+local stealthGrid = {".......O.......","......OWO......",".....OWCWO.....","....OWCCCWO....","...OOWWWWWOO...","..OOWWSWSWWOO..",".OOWWWWWWWWWOO.","OORWWWWWWWWWR0O","OWWWWWCWCWWWWWO","OOWWWSWWWSWWWOO","OO..OOWWWOO..OO",".....O...O.....","...............","..............."}
+
+local rainbowColors = {Color3.fromRGB(255,45,55), Color3.fromRGB(255,160,35), Color3.fromRGB(255,240,55), Color3.fromRGB(65,235,95), Color3.fromRGB(55,175,255), Color3.fromRGB(175,85,255)}
+
+-- Compact 40-Skin Roster (Every 10th skin starting with #01 is a Legendary Tribute Skin!)
+local SkinList = {
+	{N="INVADER-78",  G=invaderGrid, P={O=Color3.fromRGB(10,18,12), W=Color3.fromRGB(240,255,240), S=Color3.fromRGB(120,225,140), C=Color3.fromRGB(75,255,115),  R=Color3.fromRGB(255,220,80)}, Flame={O=Color3.fromRGB(25,140,55), M=Color3.fromRGB(75,255,125), C=Color3.new(1,1,1), T=Color3.fromRGB(50,220,95)}, Ammo={Size=Vector2.new(4,13), Colors={Color3.fromRGB(75,255,120)}}},
+	{N="VANGUARD",    G=defaultGrid, P={O=Color3.fromRGB(15,15,28), W=Color3.fromRGB(242,246,255), S=Color3.fromRGB(155,170,200), C=Color3.fromRGB(60,235,255),  R=Color3.fromRGB(255,65,95)}, Flame={O=Color3.fromRGB(25,125,220), M=Color3.fromRGB(70,235,255), C=Color3.new(1,1,1), T=Color3.fromRGB(40,175,250)}, Ammo={Size=Vector2.new(3,12), Colors={Color3.fromRGB(90,245,255)}}},
+	{N="CRIMSON",     G=defaultGrid, P={O=Color3.fromRGB(25,8,12),  W=Color3.fromRGB(235,55,75),   S=Color3.fromRGB(150,25,40),   C=Color3.fromRGB(255,210,80),  R=Color3.fromRGB(255,255,255)},Flame={O=Color3.fromRGB(180,25,35), M=Color3.fromRGB(255,85,45), C=Color3.fromRGB(255,235,170),T=Color3.fromRGB(255,60,50)}, Ammo={Size=Vector2.new(3,12), Colors={Color3.fromRGB(255,65,85)}}},
+	{N="EMERALD",     G=defaultGrid, P={O=Color3.fromRGB(8,22,14),  W=Color3.fromRGB(65,235,120),  S=Color3.fromRGB(25,140,70),   C=Color3.fromRGB(200,255,120), R=Color3.fromRGB(60,235,255)}, Flame={O=Color3.fromRGB(20,130,55), M=Color3.fromRGB(75,245,125), C=Color3.fromRGB(220,255,220),T=Color3.fromRGB(50,210,95)}, Ammo={Size=Vector2.new(3,12), Colors={Color3.fromRGB(85,255,130)}}},
+	{N="COBALT",      G=defaultGrid, P={O=Color3.fromRGB(8,14,32),  W=Color3.fromRGB(65,135,255),  S=Color3.fromRGB(30,70,175),   C=Color3.fromRGB(150,240,255), R=Color3.fromRGB(255,190,60)}, Flame={O=Color3.fromRGB(30,60,200), M=Color3.fromRGB(90,175,255), C=Color3.fromRGB(225,245,255),T=Color3.fromRGB(65,135,255)},Ammo={Size=Vector2.new(3,12), Colors={Color3.fromRGB(75,165,255)}}},
+	{N="SOLAR",       G=defaultGrid, P={O=Color3.fromRGB(28,12,6),  W=Color3.fromRGB(255,155,45),  S=Color3.fromRGB(195,75,20),   C=Color3.fromRGB(255,245,120), R=Color3.fromRGB(255,65,65)},  Flame={O=Color3.fromRGB(210,75,15), M=Color3.fromRGB(255,180,40), C=Color3.fromRGB(255,255,200),T=Color3.fromRGB(255,135,30)},Ammo={Size=Vector2.new(3,12), Colors={Color3.fromRGB(255,175,45), Color3.fromRGB(255,235,95)}}},
+	{N="TRIDENT",     G=tridentGrid, P={O=Color3.fromRGB(8,20,28),  W=Color3.fromRGB(65,215,235),  S=Color3.fromRGB(25,115,145),  C=Color3.fromRGB(215,255,255), R=Color3.fromRGB(255,205,70)}, Flame={O=Color3.fromRGB(20,125,155),M=Color3.fromRGB(80,235,255), C=Color3.new(1,1,1), T=Color3.fromRGB(55,195,215)},Ammo={Size=Vector2.new(4,13), Colors={Color3.fromRGB(75,240,255), Color3.fromRGB(185,255,255)}}},
+	{N="RED BARON",   G=arwingGrid,  P={O=Color3.fromRGB(24,8,10),  W=Color3.fromRGB(215,45,55),   S=Color3.fromRGB(130,25,30),   C=Color3.fromRGB(255,215,90),  R=Color3.fromRGB(255,255,255)},Flame={O=Color3.fromRGB(175,30,30), M=Color3.fromRGB(255,175,55), C=Color3.new(1,1,1), T=Color3.fromRGB(255,95,45)}, Ammo={Size=Vector2.new(3,13), Colors={Color3.fromRGB(255,80,65), Color3.fromRGB(255,210,85)}}},
+	{N="AMETHYST",    G=defaultGrid, P={O=Color3.fromRGB(20,8,30),  W=Color3.fromRGB(185,85,255),  S=Color3.fromRGB(110,35,175),  C=Color3.fromRGB(245,175,255), R=Color3.fromRGB(60,235,255)}, Flame={O=Color3.fromRGB(115,30,195),M=Color3.fromRGB(200,100,255),C=Color3.fromRGB(250,220,255),T=Color3.fromRGB(165,70,255)},Ammo={Size=Vector2.new(3,12), Colors={Color3.fromRGB(200,105,255)}}},
+	{N="VIC VIPER",   G=viperGrid,   P={O=Color3.fromRGB(10,14,24), W=Color3.fromRGB(245,248,255), S=Color3.fromRGB(70,135,245),  C=Color3.fromRGB(255,60,75),   R=Color3.fromRGB(255,215,65)}, Flame={O=Color3.fromRGB(40,110,245), M=Color3.fromRGB(90,195,255), C=Color3.new(1,1,1), T=Color3.fromRGB(255,70,85)}, Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(95,210,255), Color3.fromRGB(255,75,90)}}},
+	{N="NIGHTHAWK",   G=stealthGrid, P={O=Color3.fromRGB(4,4,8),    W=Color3.fromRGB(36,40,56),    S=Color3.fromRGB(20,22,32),    C=Color3.fromRGB(255,55,75),   R=Color3.fromRGB(255,145,55)}, Flame={O=Color3.fromRGB(95,15,25),  M=Color3.fromRGB(220,45,65),  C=Color3.fromRGB(255,175,145),T=Color3.fromRGB(165,30,45)}, Ammo={Size=Vector2.new(3,13), Colors={Color3.fromRGB(255,60,80), Color3.fromRGB(255,155,65)}}},
+	{N="PHANTOM",     G=defaultGrid, P={O=Color3.fromRGB(5,5,10),   W=Color3.fromRGB(45,48,68),    S=Color3.fromRGB(24,26,40),    C=Color3.fromRGB(60,235,255),  R=Color3.fromRGB(165,90,255)}, Flame={O=Color3.fromRGB(35,40,75),  M=Color3.fromRGB(95,215,255), C=Color3.fromRGB(215,245,255),T=Color3.fromRGB(145,95,255)},Ammo={Size=Vector2.new(3,13), Colors={Color3.fromRGB(75,235,255), Color3.fromRGB(170,110,255)}}},
+	{N="VENOM",       G=katanaGrid,  P={O=Color3.fromRGB(10,20,10), W=Color3.fromRGB(110,255,75),  S=Color3.fromRGB(45,145,35),   C=Color3.fromRGB(235,255,135), R=Color3.fromRGB(60,255,180)}, Flame={O=Color3.fromRGB(35,145,25), M=Color3.fromRGB(130,255,75), C=Color3.fromRGB(240,255,190),T=Color3.fromRGB(75,235,110)},Ammo={Size=Vector2.new(3,13), Colors={Color3.fromRGB(125,255,80), Color3.fromRGB(70,255,175)}}},
+	{N="GOLDWING",    G=defaultGrid, P={O=Color3.fromRGB(32,22,6),  W=Color3.fromRGB(255,215,65),  S=Color3.fromRGB(190,135,20),  C=Color3.fromRGB(255,250,200), R=Color3.fromRGB(255,80,80)},  Flame={O=Color3.fromRGB(185,120,15),M=Color3.fromRGB(255,220,65), C=Color3.fromRGB(255,255,230),T=Color3.fromRGB(255,190,45)},Ammo={Size=Vector2.new(3,13), Colors={Color3.fromRGB(255,225,75)}}},
+	{N="BLOOD MOON",  G=viperGrid,   P={O=Color3.fromRGB(20,4,8),   W=Color3.fromRGB(185,25,45),   S=Color3.fromRGB(95,12,25),    C=Color3.fromRGB(255,90,115),  R=Color3.fromRGB(255,220,150)},Flame={O=Color3.fromRGB(145,15,35), M=Color3.fromRGB(255,65,90),  C=Color3.fromRGB(255,225,205),T=Color3.fromRGB(215,35,65)}, Ammo={Size=Vector2.new(4,13), Colors={Color3.fromRGB(255,65,90), Color3.fromRGB(255,215,155)}}},
+	{N="CYBERPUNK",   G=heavyGrid,   P={O=Color3.fromRGB(22,6,28),  W=Color3.fromRGB(255,55,165),  S=Color3.fromRGB(155,20,105),  C=Color3.fromRGB(60,245,255),  R=Color3.fromRGB(255,245,90)}, Flame={O=Color3.fromRGB(175,20,120),M=Color3.fromRGB(255,65,180), C=Color3.fromRGB(110,250,255),T=Color3.fromRGB(60,235,255)},Ammo={Size=Vector2.new(4,13), Colors={Color3.fromRGB(255,65,180), Color3.fromRGB(65,245,255)}}},
+	{N="X-STRIKER",   G=arwingGrid,  P={O=Color3.fromRGB(16,16,24), W=Color3.fromRGB(240,242,248), S=Color3.fromRGB(255,125,45),  C=Color3.fromRGB(70,230,255),  R=Color3.fromRGB(255,75,75)},  Flame={O=Color3.fromRGB(220,95,30), M=Color3.fromRGB(255,185,75), C=Color3.new(1,1,1), T=Color3.fromRGB(70,230,255)},Ammo={Size=Vector2.new(4,13), Colors={Color3.fromRGB(255,130,50), Color3.fromRGB(75,235,255)}}},
+	{N="AREA 51",     G=saucerGrid,  P={O=Color3.fromRGB(14,18,22), W=Color3.fromRGB(165,180,195), S=Color3.fromRGB(95,110,125),  C=Color3.fromRGB(85,255,125),  R=Color3.fromRGB(200,255,210)},Flame={O=Color3.fromRGB(25,145,55),  M=Color3.fromRGB(95,255,130), C=Color3.new(1,1,1), T=Color3.fromRGB(65,225,95)}, Ammo={Size=Vector2.new(4,13), Colors={Color3.fromRGB(95,255,135), Color3.fromRGB(205,255,210)}}},
+	{N="INFERNO",     G=heavyGrid,   P={O=Color3.fromRGB(25,6,6),   W=Color3.fromRGB(55,30,30),    S=Color3.fromRGB(255,95,25),   C=Color3.fromRGB(255,235,90),  R=Color3.fromRGB(255,40,40)},  Flame={O=Color3.fromRGB(195,25,15), M=Color3.fromRGB(255,115,25), C=Color3.fromRGB(255,245,150),T=Color3.fromRGB(255,75,20)}, Ammo={Size=Vector2.new(4,13), Colors={Color3.fromRGB(255,100,30), Color3.fromRGB(255,215,65)}}},
+	{N="ARWING-64",   G=arwingGrid,  P={O=Color3.fromRGB(12,16,28), W=Color3.fromRGB(248,250,255), S=Color3.fromRGB(45,115,245),  C=Color3.fromRGB(75,215,255),  R=Color3.fromRGB(255,55,75)},  Flame={O=Color3.fromRGB(30,120,245), M=Color3.fromRGB(80,240,255), C=Color3.new(1,1,1), T=Color3.fromRGB(45,185,255)},Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(85,235,255), Color3.fromRGB(255,255,255)}}},
+	{N="RONIN",       G=katanaGrid,  P={O=Color3.fromRGB(12,12,18), W=Color3.fromRGB(245,240,230), S=Color3.fromRGB(135,130,125), C=Color3.fromRGB(255,55,75),   R=Color3.fromRGB(255,215,90)}, Flame={O=Color3.fromRGB(175,35,55), M=Color3.fromRGB(255,95,115), C=Color3.fromRGB(255,248,235),T=Color3.fromRGB(255,215,95)},Ammo={Size=Vector2.new(3,14), Colors={Color3.fromRGB(255,65,85), Color3.fromRGB(250,245,235)}}},
+	{N="FROSTBITE",   G=heavyGrid,   P={O=Color3.fromRGB(10,24,38), W=Color3.fromRGB(210,248,255), S=Color3.fromRGB(110,195,245), C=Color3.fromRGB(255,255,255), R=Color3.fromRGB(60,220,255)}, Flame={O=Color3.fromRGB(40,130,210),M=Color3.fromRGB(145,235,255),C=Color3.new(1,1,1), T=Color3.fromRGB(190,250,255)},Ammo={Size=Vector2.new(4,13), Colors={Color3.fromRGB(165,245,255), Color3.fromRGB(235,252,255)}}},
+	{N="PHOENIX",     G=phoenixGrid, P={O=Color3.fromRGB(28,10,6),  W=Color3.fromRGB(255,135,35),  S=Color3.fromRGB(195,45,25),   C=Color3.fromRGB(255,240,110), R=Color3.fromRGB(255,255,220)},Flame={O=Color3.fromRGB(210,55,20), M=Color3.fromRGB(255,165,45), C=Color3.new(1,1,1), T=Color3.fromRGB(255,235,95)}, Ammo={Size=Vector2.new(4,13), Colors={Color3.fromRGB(255,145,40), Color3.fromRGB(255,240,110)}}},
+	{N="VOIDWALKER",  G=heavyGrid,   P={O=Color3.fromRGB(4,2,8),    W=Color3.fromRGB(28,18,45),    S=Color3.fromRGB(15,10,25),    C=Color3.fromRGB(255,60,220),  R=Color3.fromRGB(140,60,255)}, Flame={O=Color3.fromRGB(55,15,105), M=Color3.fromRGB(255,55,220), C=Color3.fromRGB(240,200,255),T=Color3.fromRGB(150,55,255)},Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(255,60,225), Color3.fromRGB(155,70,255)}}},
+	{N="ARC VOLT",    G=tridentGrid, P={O=Color3.fromRGB(10,14,28), W=Color3.fromRGB(255,235,85),  S=Color3.fromRGB(65,135,235),  C=Color3.fromRGB(150,250,255), R=Color3.fromRGB(255,255,255)},Flame={O=Color3.fromRGB(55,125,235),M=Color3.fromRGB(255,240,95), C=Color3.new(1,1,1), T=Color3.fromRGB(140,245,255), Cycle=true}, Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(255,240,85), Color3.fromRGB(125,245,255)}}},
+	{N="VALKYRIE",    G=phoenixGrid, P={O=Color3.fromRGB(24,14,22), W=Color3.fromRGB(250,240,245), S=Color3.fromRGB(225,165,175), C=Color3.fromRGB(255,215,115), R=Color3.fromRGB(95,235,255)}, Flame={O=Color3.fromRGB(205,135,155),M=Color3.fromRGB(255,220,130),C=Color3.new(1,1,1), T=Color3.fromRGB(115,240,255)},Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(255,220,135), Color3.fromRGB(120,240,255)}}},
+	{N="OMEGA",       G=heavyGrid,   P={O=Color3.fromRGB(16,16,24), W=Color3.fromRGB(235,240,255), S=Color3.fromRGB(100,115,145), C=Color3.fromRGB(255,65,95),   R=Color3.fromRGB(255,215,60)}, Flame={O=Color3.fromRGB(210,30,55), M=Color3.fromRGB(255,195,55), C=Color3.new(1,1,1), T=Color3.fromRGB(255,80,95)}, Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(255,70,95), Color3.fromRGB(255,220,75)}}},
+	{N="ECLIPSE",     G=viperGrid,   P={O=Color3.fromRGB(6,4,10),   W=Color3.fromRGB(24,20,34),    S=Color3.fromRGB(12,10,18),    C=Color3.fromRGB(255,155,45),  R=Color3.fromRGB(255,245,180)},Flame={O=Color3.fromRGB(185,75,15), M=Color3.fromRGB(255,165,50), C=Color3.fromRGB(255,245,185),T=Color3.fromRGB(95,40,120)}, Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(255,160,45), Color3.fromRGB(255,245,180)}}},
+	{N="NEBULA",      G=stealthGrid, P={O=Color3.fromRGB(16,8,28),  W=Color3.fromRGB(145,75,235),  S=Color3.fromRGB(75,35,145),   C=Color3.fromRGB(255,105,215), R=Color3.fromRGB(90,245,255)}, Flame={O=Color3.fromRGB(115,40,195),M=Color3.fromRGB(255,110,215),C=Color3.new(1,1,1), T=Color3.fromRGB(90,245,255), Cycle=true}, Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(255,110,220), Color3.fromRGB(95,245,255), Color3.fromRGB(175,110,255)}}},
+	{N="BLUE FALCON", G=falconGrid,  P={O=Color3.fromRGB(8,12,28),  W=Color3.fromRGB(245,248,255), S=Color3.fromRGB(35,95,245),   C=Color3.fromRGB(255,225,65),  R=Color3.fromRGB(255,255,255)},Flame={O=Color3.fromRGB(30,110,245), M=Color3.fromRGB(255,225,65), C=Color3.new(1,1,1), T=Color3.fromRGB(75,215,255)}, Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(75,220,255), Color3.fromRGB(255,225,65)}}},
+	{N="SUPERNOVA",   G=heavyGrid,   P={O=Color3.fromRGB(28,18,8),  W=Color3.fromRGB(255,250,220), S=Color3.fromRGB(255,195,65),  C=Color3.fromRGB(90,245,255),  R=Color3.fromRGB(255,110,220)},Flame={O=Color3.fromRGB(75,215,255),M=Color3.fromRGB(255,215,85), C=Color3.new(1,1,1), T=Color3.fromRGB(255,120,225), Cycle=true}, Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(90,245,255), Color3.fromRGB(255,225,85), Color3.fromRGB(255,110,220)}}},
+	{N="CHRONOS",     G=saucerGrid,  P={O=Color3.fromRGB(22,16,10), W=Color3.fromRGB(205,155,75),  S=Color3.fromRGB(125,85,35),   C=Color3.fromRGB(80,245,255),  R=Color3.fromRGB(255,240,180)},Flame={O=Color3.fromRGB(155,105,35),M=Color3.fromRGB(85,245,255), C=Color3.new(1,1,1), T=Color3.fromRGB(255,215,105)},Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(85,245,255), Color3.fromRGB(255,215,105)}}},
+	{N="ASTRAL",      G=arwingGrid,  P={O=Color3.fromRGB(8,10,24),  W=Color3.fromRGB(55,65,145),   S=Color3.fromRGB(30,35,90),    C=Color3.fromRGB(240,250,255), R=Color3.fromRGB(165,120,255)},Flame={O=Color3.fromRGB(55,65,175), M=Color3.fromRGB(175,145,255),C=Color3.new(1,1,1), T=Color3.fromRGB(220,240,255)},Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(175,145,255), Color3.fromRGB(240,250,255)}}},
+	{N="BLACKHOLE",   G=saucerGrid,  P={O=Color3.fromRGB(2,2,4),    W=Color3.fromRGB(10,8,16),     S=Color3.fromRGB(4,3,8),       C=Color3.fromRGB(190,80,255),  R=Color3.fromRGB(255,255,255)},Flame={O=Color3.fromRGB(35,10,65),  M=Color3.fromRGB(190,75,255), C=Color3.new(1,1,1), T=Color3.fromRGB(120,40,220), Cycle=true}, Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(195,85,255), Color3.fromRGB(255,255,255)}}},
+	{N="SERAPHIM",    G=phoenixGrid, P={O=Color3.fromRGB(18,22,36), W=Color3.fromRGB(255,255,255), S=Color3.fromRGB(185,220,255), C=Color3.fromRGB(255,220,85),  R=Color3.fromRGB(90,245,255)}, Flame={O=Color3.fromRGB(130,210,255),M=Color3.fromRGB(255,230,115),C=Color3.new(1,1,1), T=Color3.fromRGB(215,250,255), Cycle=true}, Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(255,235,120), Color3.fromRGB(155,245,255)}}},
+	{N="CELESTIAL",   G=heavyGrid,   P={O=Color3.fromRGB(12,18,36), W=Color3.fromRGB(165,245,255), S=Color3.fromRGB(130,110,255), C=Color3.fromRGB(255,255,255), R=Color3.fromRGB(255,215,90)}, Flame={O=Color3.fromRGB(95,75,235), M=Color3.fromRGB(145,245,255),C=Color3.new(1,1,1), T=Color3.fromRGB(255,220,110), Cycle=true}, Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(165,245,255), Color3.fromRGB(155,125,255), Color3.fromRGB(255,225,105)}}},
+	{N="HYPERION",    G=tridentGrid, P={O=Color3.fromRGB(14,16,28), W=Color3.fromRGB(220,230,245), S=Color3.fromRGB(115,130,165), C=Color3.fromRGB(255,65,195),  R=Color3.fromRGB(75,245,255)}, Flame={O=Color3.fromRGB(225,55,180),M=Color3.fromRGB(75,245,255), C=Color3.new(1,1,1), T=Color3.fromRGB(255,120,220), Cycle=true}, Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(255,65,195), Color3.fromRGB(75,245,255)}}},
+	{N="STAR GOD",    G=katanaGrid,  P={O=Color3.fromRGB(20,16,8),  W=Color3.fromRGB(255,235,125), S=Color3.fromRGB(215,165,45),  C=Color3.fromRGB(115,250,255), R=Color3.fromRGB(255,120,235)},Flame={O=Color3.fromRGB(255,210,65),M=Color3.fromRGB(115,250,255),C=Color3.new(1,1,1), T=Color3.fromRGB(255,105,225), Cycle=true}, Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(255,225,90), Color3.fromRGB(115,250,255), Color3.fromRGB(255,115,230)}}},
+	{N="SOUL GUARD",  G=heavyGrid,   P={O=Color3.fromRGB(9,11,16),  W=Color3.fromRGB(255,255,255), S=Color3.fromRGB(145,175,205), C=Color3.fromRGB(70,240,255),  R=Color3.fromRGB(255,215,65)}, Flame={O=Color3.fromRGB(30,140,225),M=Color3.fromRGB(75,245,255), C=Color3.new(1,1,1), T=Color3.fromRGB(255,220,90)}, Ammo={Size=Vector2.new(4,14), Colors={Color3.fromRGB(75,245,255), Color3.fromRGB(255,220,85)}}},
+	{N="NYAN CAT",    G=nyanGrid,    P={O=Color3.fromRGB(18,12,24), B=Color3.fromRGB(245,195,125), P=Color3.fromRGB(255,145,205), S=Color3.fromRGB(255,65,155),  G=Color3.fromRGB(155,160,175), W=Color3.fromRGB(255,255,255), E=Color3.fromRGB(20,20,25)}, Nyan=true, Flame={O=Color3.fromRGB(255,45,55), M=Color3.fromRGB(255,240,55), C=Color3.new(1,1,1), T=Color3.fromRGB(65,235,95), Rainbow=true}, Ammo={Size=Vector2.new(4,13), Colors=rainbowColors}},
+}
+
+local gameGui = Instance.new("ScreenGui")
+gameGui.Name = "SoulbreakerShooterUI"; gameGui.IgnoreGuiInset = true; gameGui.ResetOnSpawn = false; gameGui.DisplayOrder = 5; gameGui.Enabled = false; gameGui.Parent = playerGui
+local voidBg = Instance.new("Frame", gameGui); voidBg.Size = UDim2.fromScale(1, 1); voidBg.BackgroundColor3 = Color3.fromRGB(3, 4, 9); voidBg.BorderSizePixel = 0
+
+local arena = Instance.new("Frame", gameGui)
+arena.Name = "Arena"; arena.AnchorPoint = Vector2.new(0.5, 0.5); arena.Size = UDim2.fromOffset(640, 640); arena.Position = UDim2.fromScale(0.5, 0.52)
+arena.BackgroundColor3 = Color3.fromRGB(6, 8, 15); arena.BorderSizePixel = 0; arena.ClipsDescendants = false
+Instance.new("UIStroke", arena).Color = Color3.fromRGB(45, 130, 165); arena:FindFirstChildOfClass("UIStroke").Thickness = 2
+
+local bgLayer = Instance.new("Frame", arena); bgLayer.Name = "TerrainLayer"; bgLayer.Size = UDim2.fromScale(1, 1); bgLayer.BackgroundTransparency = 1; bgLayer.ClipsDescendants = true; bgLayer.ZIndex = 0
+
+local pRails = {}
+for _, deg in ipairs({-32, -21, -10, 0, 10, 21, 32}) do
+	local r = Instance.new("Frame", bgLayer); r.AnchorPoint = Vector2.new(0.5, 0); r.Position = UDim2.fromOffset(320, -240)
+	r.Size = UDim2.fromOffset(1, 1150); r.Rotation = deg; r.BackgroundColor3 = Color3.fromRGB(28, 56, 88); r.BackgroundTransparency = 0.80; r.BorderSizePixel = 0; r.ZIndex = 1
+	table.insert(pRails, r)
+end
+
+local pHoriz = {}
+for i = 1, 10 do
+	local hl = Instance.new("Frame", bgLayer); hl.Size = UDim2.fromOffset(640, 1); hl.BackgroundColor3 = Color3.fromRGB(36, 72, 110); hl.BorderSizePixel = 0; hl.ZIndex = 1
+	table.insert(pHoriz, {F = hl, Z = 0.8 + (i - 1) * 0.34})
+end
+
+local craters = {}
+for i = 1, 6 do
+	local sz = 44 + (i % 3) * 24
+	local cr = Instance.new("Frame", bgLayer); cr.AnchorPoint = Vector2.new(0.5, 0.5); cr.Size = UDim2.fromOffset(sz, math.floor(sz * 0.68))
+	cr.BackgroundColor3 = Color3.fromRGB(10, 14, 24); cr.BackgroundTransparency = 0.32; cr.BorderSizePixel = 0; cr.ZIndex = 0
+	Instance.new("UICorner", cr).CornerRadius = UDim.new(1, 0)
+	local rim = Instance.new("UIStroke", cr); rim.Color = Color3.fromRGB(28, 52, 82); rim.Thickness = 1.5; rim.Transparency = 0.4
+	table.insert(craters, {F = cr, BaseX = math.random(90, 550), Y = (i - 1) * 125 - 80, Sz = sz})
+end
+
+local scale = Instance.new("UIScale", arena)
+local function updateScale()
+	local cam = workspace.CurrentCamera
+	if cam and cam.ViewportSize.Y > 0 then scale.Scale = math.min((cam.ViewportSize.X * 0.78) / 640, (cam.ViewportSize.Y * 0.78) / 640) end
+end
+local vpConn
+local function bindCam(cam) if vpConn then vpConn:Disconnect(); vpConn = nil end; if cam then vpConn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale) end; updateScale() end
+bindCam(workspace.CurrentCamera); workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function() bindCam(workspace.CurrentCamera) end)
+
+local stars = {}
+for i = 1, 75 do
+	local layer = (i % 3) + 1; local sx = math.random(4, 634)
+	local s = Instance.new("Frame", bgLayer); s.Size = UDim2.fromOffset(layer == 3 and 2 or 1, layer == 3 and 3 or 2); s.Position = UDim2.fromOffset(sx, math.random(4, 634))
+	s.BackgroundColor3 = (layer == 3) and Color3.fromRGB(165, 225, 255) or Color3.fromRGB(120, 135, 165); s.BackgroundTransparency = (layer == 1) and 0.45 or 0.15; s.BorderSizePixel = 0; s.ZIndex = 1
+	table.insert(stars, {F = s, BaseX = sx, Y = s.Position.Y.Offset, Spd = layer * 68, Layer = layer})
+end
+
+local shipShadow = Instance.new("Frame", arena); shipShadow.Name = "PlayerShadow"; shipShadow.Size = UDim2.fromOffset(26, 16); shipShadow.Position = UDim2.fromOffset(315, 588)
+shipShadow.BackgroundColor3 = Color3.fromRGB(2, 3, 7); shipShadow.BackgroundTransparency = 0.40; shipShadow.BorderSizePixel = 0; shipShadow.ZIndex = 6
+Instance.new("UICorner", shipShadow).CornerRadius = UDim.new(1, 0)
+
+local ship = Instance.new("Frame", arena); ship.Name = "PlayerShip"; ship.Size = UDim2.fromOffset(30, 56); ship.Position = UDim2.fromOffset(305, 565); ship.BackgroundTransparency = 1; ship.ZIndex = 10
+local shipVisual = Instance.new("Frame", ship); shipVisual.Name = "Visual"; shipVisual.Size = UDim2.fromOffset(30, 28); shipVisual.BackgroundTransparency = 1; shipVisual.ZIndex = 10
+
+local dashBar = Instance.new("Frame", ship); dashBar.Name = "DashCD"; dashBar.Size = UDim2.fromOffset(26, 2); dashBar.Position = UDim2.fromOffset(2, 42)
+dashBar.BackgroundColor3 = Color3.fromRGB(15, 25, 40); dashBar.BorderSizePixel = 0; dashBar.ZIndex = 12
+local dashFill = Instance.new("Frame", dashBar); dashFill.Size = UDim2.fromScale(1, 1); dashFill.BackgroundColor3 = Color3.fromRGB(80, 245, 255); dashFill.BorderSizePixel = 0; dashFill.ZIndex = 13
+
+local function buildThruster(xOff)
+	local o = Instance.new("Frame", ship); o.Position = UDim2.fromOffset(xOff, 28); o.Size = UDim2.fromOffset(4, 6); o.BorderSizePixel = 0; o.ZIndex = 7
+	local m = Instance.new("Frame", ship); m.Position = UDim2.fromOffset(xOff, 28); m.Size = UDim2.fromOffset(4, 4); m.BorderSizePixel = 0; m.ZIndex = 8
+	local c = Instance.new("Frame", ship); c.Position = UDim2.fromOffset(xOff + 1, 28); c.Size = UDim2.fromOffset(2, 2); c.BorderSizePixel = 0; c.ZIndex = 9
+	local t = Instance.new("Frame", ship); t.Position = UDim2.fromOffset(xOff + 1, 34); t.Size = UDim2.fromOffset(2, 3); t.BackgroundTransparency = 0.3; t.BorderSizePixel = 0; t.ZIndex = 7
+	return {O = o, M = m, C = c, T = t, X = xOff}
+end
+local thrusters = {buildThruster(10), buildThruster(16)}
+
+local currentSkin = SkinList[1]
+local function applyShipSkin()
+	shipVisual:ClearAllChildren()
+	local skinName = player:GetAttribute("ShipSkin") or "INVADER-78"; local def = SkinList[1]
+	for _, item in ipairs(SkinList) do if item.N == skinName then def = item break end end
+	currentSkin = def
+	player:SetAttribute("SkinAmmoColor", def.Ammo.Colors[1]); player:SetAttribute("SkinAmmoAlt", def.Ammo.Colors[2] or def.Ammo.Colors[1]); player:SetAttribute("SkinRainbowAmmo", def.Nyan == true)
+	for _, th in ipairs(thrusters) do th.O.BackgroundColor3 = def.Flame.O; th.M.BackgroundColor3 = def.Flame.M; th.C.BackgroundColor3 = def.Flame.C; th.T.BackgroundColor3 = def.Flame.T end
+
+	if def.Nyan then
+		local trail = Instance.new("Frame", shipVisual); trail.Name = "NyanRainbow"; trail.Size = UDim2.fromOffset(18, 22); trail.Position = UDim2.fromOffset(6, 24); trail.BackgroundTransparency = 1; trail.ZIndex = 8
+		local cols = {}; for i, col in ipairs(rainbowColors) do local st = Instance.new("Frame", trail); st.Size = UDim2.fromOffset(3, 20); st.Position = UDim2.fromOffset((i-1)*3, 0); st.BackgroundColor3 = col; st.BorderSizePixel = 0; st.ZIndex = 8; cols[i] = st end
+		local t = 0; local conn; conn = RunService.RenderStepped:Connect(function(dt) if not trail.Parent then conn:Disconnect() return end; t += dt; for i, st in ipairs(cols) do st.Position = UDim2.fromOffset((i-1)*3, math.floor(math.sin(t*14+i*0.9)*3)) end end)
+	end
+	for r = 1, #def.G do
+		local rowStr, c = def.G[r], 1
+		while c <= #rowStr do
+			local ch = string.sub(rowStr, c, c); local col = def.P[ch]
+			if col then
+				local sC = c; while c < #rowStr and string.sub(rowStr, c+1, c+1) == ch do c += 1 end
+				local p = Instance.new("Frame", shipVisual); p.Size = UDim2.fromOffset((c-sC+1)*2, 2); p.Position = UDim2.fromOffset((sC-1)*2, (r-1)*2); p.BackgroundColor3 = col; p.BorderSizePixel = 0; p.ZIndex = 10
+			end; c += 1
+		end
+	end
+end
+applyShipSkin(); player:GetAttributeChangedSignal("ShipSkin"):Connect(applyShipSkin)
+
+-- High-Speed Aerospace Flight Physics (Boosted & Responsive!)
+local posX, posY, velX, velY, bankAng, fireCD, animT, thrust, shotIndex = 305, 565, 0, 0, 0, 0, 0, 5, 0
+local dashCD, dashActiveT, isDashing = 0, 0, false
+local touchMoveX, touchMoveY, touchFiring = 0, 0, false
+local bullets, muzzleFX, barrelSparks, ghostTrails = {}, {}, {}, {}
+
+local function triggerPhaseDash()
+	if dashCD > 0 or isDashing or player:GetAttribute("GameOver") then return end
+	dashCD = 1.8; dashActiveT = 0.26; isDashing = true
+	player:SetAttribute("PhaseDashing", true)
+
+	local len = math.sqrt(velX * velX + velY * velY)
+	if len > 20 then
+		velX = (velX / len) * 700; velY = (velY / len) * 700
+	else
+		velY = -680
+	end
+end
+
+UserInputService.InputBegan:Connect(function(inp, gp)
+	if gp then return end
+	if inp.KeyCode == Enum.KeyCode.LeftShift or inp.KeyCode == Enum.KeyCode.RightShift then
+		triggerPhaseDash()
+	end
+end)
+
+-- Mobile Touch Controls
+if UserInputService.TouchEnabled then
+	local touchUI = Instance.new("Frame", gameGui)
+	touchUI.Name = "MobileControls"; touchUI.Size = UDim2.fromScale(1, 1); touchUI.BackgroundTransparency = 1; touchUI.ZIndex = 50
+
+	local dpadBase = Instance.new("Frame", touchUI)
+	dpadBase.AnchorPoint = Vector2.new(0, 1); dpadBase.Size = UDim2.fromOffset(130, 130); dpadBase.Position = UDim2.new(0, 30, 1, -30)
+	dpadBase.BackgroundColor3 = Color3.fromRGB(12, 18, 30); dpadBase.BackgroundTransparency = 0.45; dpadBase.BorderSizePixel = 0
+	Instance.new("UICorner", dpadBase).CornerRadius = UDim.new(1, 0)
+	Instance.new("UIStroke", dpadBase).Color = Color3.fromRGB(60, 220, 255)
+
+	local dpadThumb = Instance.new("Frame", dpadBase)
+	dpadThumb.AnchorPoint = Vector2.new(0.5, 0.5); dpadThumb.Size = UDim2.fromOffset(48, 48); dpadThumb.Position = UDim2.fromScale(0.5, 0.5)
+	dpadThumb.BackgroundColor3 = Color3.fromRGB(60, 225, 255); dpadThumb.BackgroundTransparency = 0.35; dpadThumb.BorderSizePixel = 0
+	Instance.new("UICorner", dpadThumb).CornerRadius = UDim.new(1, 0)
+
+	local touchingStick = false
+	dpadBase.InputBegan:Connect(function(inp) if inp.UserInputType == Enum.UserInputType.Touch then touchingStick = true end end)
+	UserInputService.InputChanged:Connect(function(inp)
+		if touchingStick and inp.UserInputType == Enum.UserInputType.Touch then
+			local bPos = dpadBase.AbsolutePosition + dpadBase.AbsoluteSize / 2
+			local dx, dy = inp.Position.X - bPos.X, inp.Position.Y - bPos.Y
+			local dist = math.clamp(math.sqrt(dx*dx + dy*dy), 0, 45)
+			local ang = math.atan2(dy, dx)
+			dpadThumb.Position = UDim2.new(0.5, math.cos(ang) * dist, 0.5, math.sin(ang) * dist)
+			touchMoveX = math.cos(ang) * (dist / 45); touchMoveY = math.sin(ang) * (dist / 45)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.Touch and touchingStick then
+			touchingStick = false; touchMoveX, touchMoveY = 0, 0
+			dpadThumb.Position = UDim2.fromScale(0.5, 0.5)
+		end
+	end)
+
+	local fireBtn = Instance.new("TextButton", touchUI)
+	fireBtn.AnchorPoint = Vector2.new(1, 1); fireBtn.Size = UDim2.fromOffset(80, 80); fireBtn.Position = UDim2.new(1, -30, 1, -30)
+	fireBtn.BackgroundColor3 = Color3.fromRGB(245, 65, 85); fireBtn.BackgroundTransparency = 0.35; fireBtn.BorderSizePixel = 0; fireBtn.Text = "FIRE"
+	fireBtn.TextColor3 = Color3.new(1,1,1); fireBtn.Font = Enum.Font.Code; fireBtn.TextSize = 18
+	Instance.new("UICorner", fireBtn).CornerRadius = UDim.new(1, 0)
+	Instance.new("UIStroke", fireBtn).Color = Color3.fromRGB(255, 120, 140)
+	fireBtn.InputBegan:Connect(function() touchFiring = true end)
+	fireBtn.InputEnded:Connect(function() touchFiring = false end)
+
+	local dashTouch = Instance.new("TextButton", touchUI)
+	dashTouch.AnchorPoint = Vector2.new(1, 1); dashTouch.Size = UDim2.fromOffset(60, 60); dashTouch.Position = UDim2.new(1, -125, 1, -40)
+	dashTouch.BackgroundColor3 = Color3.fromRGB(45, 165, 235); dashTouch.BackgroundTransparency = 0.35; dashTouch.BorderSizePixel = 0; dashTouch.Text = "DASH"
+	dashTouch.TextColor3 = Color3.new(1,1,1); dashTouch.Font = Enum.Font.Code; dashTouch.TextSize = 13
+	Instance.new("UICorner", dashTouch).CornerRadius = UDim.new(1, 0)
+	Instance.new("UIStroke", dashTouch).Color = Color3.fromRGB(80, 240, 255)
+	dashTouch.MouseButton1Click:Connect(triggerPhaseDash)
+end
+
+local function resetShipState()
+	posX, posY, velX, velY, bankAng, fireCD, shotIndex = 305, 565, 0, 0, 0, 0, 0
+	dashCD, dashActiveT, isDashing = 0, 0, false
+	player:SetAttribute("PhaseDashing", false)
+	ship.Position = UDim2.fromOffset(posX, posY); ship.Rotation = 0; ship.Visible = true; shipShadow.Visible = true
+	for _, b in ipairs(bullets) do if b and b.Parent then b:Destroy() end end
+	for _, m in ipairs(muzzleFX) do if m.F and m.F.Parent then m.F:Destroy() end end
+	for _, s in ipairs(barrelSparks) do if s.F and s.F.Parent then s.F:Destroy() end end
+	for _, g in ipairs(ghostTrails) do if g.F and g.F.Parent then g.F:Destroy() end end
+	table.clear(bullets); table.clear(muzzleFX); table.clear(barrelSparks); table.clear(ghostTrails)
+end
+player:GetAttributeChangedSignal("ResetShip"):Connect(resetShipState)
+
+local function spawnLayeredBolt(x, y, w, h, col)
+	local b = Instance.new("Frame"); b.Name = "PlayerLaser"; b.Size = UDim2.fromOffset(w, h); b.Position = UDim2.fromOffset(x, y); b.BackgroundTransparency = 1; b.ZIndex = 8
+	local bSh = Instance.new("Frame", b); bSh.Size = UDim2.fromOffset(w, h); bSh.Position = UDim2.fromOffset(7, 15); bSh.BackgroundColor3 = Color3.fromRGB(2, 3, 7); bSh.BackgroundTransparency = 0.72; bSh.BorderSizePixel = 0; bSh.ZIndex = 5
+	local glow = Instance.new("Frame", b); glow.Size = UDim2.fromOffset(w + 4, h + 4); glow.Position = UDim2.fromOffset(-2, -2); glow.BackgroundColor3 = col; glow.BackgroundTransparency = 0.58; glow.BorderSizePixel = 0; glow.ZIndex = 7
+	local body = Instance.new("Frame", b); body.Size = UDim2.fromOffset(w, h); body.BackgroundColor3 = col; body.BorderSizePixel = 0; body.ZIndex = 8
+	local cw = (w >= 4) and 2 or 1
+	local core = Instance.new("Frame", b); core.Size = UDim2.fromOffset(cw, math.max(4, h - 3)); core.Position = UDim2.fromOffset(math.floor((w - cw) / 2), 1); core.BackgroundColor3 = Color3.new(1, 1, 1); core.BorderSizePixel = 0; core.ZIndex = 9
+	local tail = Instance.new("Frame", b); tail.Size = UDim2.fromOffset(cw, 9); tail.Position = UDim2.fromOffset(math.floor((w - cw) / 2), h); tail.BackgroundColor3 = col; tail.BackgroundTransparency = 0.42; tail.BorderSizePixel = 0; tail.ZIndex = 7
+	b.Parent = arena; table.insert(bullets, b)
+end
+
+local function spawnMuzzleFlash(gx, gy, col)
+	local fx = Instance.new("Frame", arena); fx.Size = UDim2.fromOffset(9, 9); fx.Position = UDim2.fromOffset(gx - 3, gy - 3); fx.BackgroundColor3 = col; fx.BackgroundTransparency = 0.25; fx.BorderSizePixel = 0; fx.ZIndex = 11
+	local inner = Instance.new("Frame", fx); inner.Size = UDim2.fromOffset(5, 5); inner.Position = UDim2.fromOffset(2, 2); inner.BackgroundColor3 = Color3.new(1, 1, 1); inner.BorderSizePixel = 0; inner.ZIndex = 12
+	table.insert(muzzleFX, {F = fx, Inner = inner, Life = 0.065})
+	for side = -1, 1, 2 do
+		local sp = Instance.new("Frame", arena); sp.Size = UDim2.fromOffset(2, 2); sp.Position = UDim2.fromOffset(gx, gy); sp.BackgroundColor3 = (side == 1) and Color3.new(1, 1, 1) or col; sp.BorderSizePixel = 0; sp.ZIndex = 11
+		table.insert(barrelSparks, {F = sp, X = gx, Y = gy, VX = side * (35 + math.random() * 45), VY = -(110 + math.random() * 90), Life = 0.09})
+	end
+end
+
+local function fireLasers()
+	shotIndex += 1; local ammo = currentSkin.Ammo
+	for gunIdx, ox in ipairs({3, 25}) do
+		local col = ammo.Colors[((shotIndex + gunIdx - 2) % #ammo.Colors) + 1]
+		local bx, by = math.floor(posX) + ox, math.floor(posY) - 6
+		spawnLayeredBolt(bx, by, ammo.Size.X, ammo.Size.Y, col)
+		spawnMuzzleFlash(bx + math.floor(ammo.Size.X / 2), by + 4, col)
+	end
+	velY = math.min(320, velY + 10)
+end
+
+RunService.RenderStepped:Connect(function(rawDt)
+	if not gameGui.Enabled or player:GetAttribute("Paused") == true then return end
+	local dt = math.min(rawDt, 0.05); animT += dt; fireCD = math.max(0, fireCD - dt)
+
+	-- Phase-Dash Cooldown & Trail
+	if dashCD > 0 then
+		dashCD = math.max(0, dashCD - dt)
+		dashFill.Size = UDim2.fromScale(1 - (dashCD / 1.8), 1)
+		dashFill.BackgroundColor3 = (dashCD <= 0) and Color3.fromRGB(80, 245, 255) or Color3.fromRGB(45, 110, 160)
+	end
+
+	if isDashing then
+		dashActiveT -= dt
+		local gh = Instance.new("Frame", arena); gh.Size = UDim2.fromOffset(30, 28); gh.Position = UDim2.fromOffset(posX, posY)
+		gh.BackgroundColor3 = Color3.fromRGB(80, 240, 255); gh.BackgroundTransparency = 0.55; gh.BorderSizePixel = 0; gh.ZIndex = 9; gh.Rotation = bankAng
+		Instance.new("UICorner", gh).CornerRadius = UDim.new(0, 4)
+		table.insert(ghostTrails, {F = gh, Life = 0.18})
+		if dashActiveT <= 0 then isDashing = false; player:SetAttribute("PhaseDashing", false) end
+	end
+
+	for i = #ghostTrails, 1, -1 do
+		local g = ghostTrails[i]; g.Life -= dt
+		if g.Life <= 0 then g.F:Destroy(); table.remove(ghostTrails, i)
+		else g.F.BackgroundTransparency = 0.55 + (1 - g.Life / 0.18) * 0.45 end
+	end
+
+	local parallaxX = (305 - posX) * 0.10
+	local terrainSpd = 58 + math.clamp(-velY * 0.08, 0, 28)
+
+	for _, r in ipairs(pRails) do r.Position = UDim2.fromOffset(320 + parallaxX * 0.45, -240) end
+	for _, hl in ipairs(pHoriz) do
+		hl.Z -= (terrainSpd * 0.014) * dt; if hl.Z <= 0.8 then hl.Z += 3.4 end
+		local yNorm = ((1 / hl.Z) - (1 / 4.2)) / ((1 / 0.8) - (1 / 4.2))
+		hl.F.Position = UDim2.fromOffset(0, yNorm * 640)
+		hl.F.BackgroundTransparency = math.clamp(0.92 - yNorm * 0.25, 0.65, 0.94)
+	end
+	for _, cr in ipairs(craters) do
+		cr.Y += terrainSpd * 0.9 * dt; if cr.Y >= 680 then cr.Y = -cr.Sz - 20; cr.BaseX = math.random(90, 550) end
+		local pScale = 0.72 + (math.clamp(cr.Y, 0, 640) / 640) * 0.45
+		cr.F.Size = UDim2.fromOffset(cr.Sz * pScale, cr.Sz * 0.68 * pScale); cr.F.Position = UDim2.fromOffset(cr.BaseX + parallaxX * (0.35 + pScale * 0.25), cr.Y)
+	end
+	for _, s in ipairs(stars) do
+		s.Y += s.Spd * dt; if s.Y > 640 then s.Y = -4; s.BaseX = math.random(4, 634) end
+		s.F.Position = UDim2.fromOffset(s.BaseX + parallaxX * (s.Layer * 0.35), s.Y)
+	end
+
+	-- High-Speed Aerospace Maneuvering (Snappy, Fast, Agile!)
+	local mx, my = touchMoveX, touchMoveY
+	if not player:GetAttribute("GameOver") then
+		if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) then mx -= 1 end
+		if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) then mx += 1 end
+		if UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up) then my -= 1 end
+		if UserInputService:IsKeyDown(Enum.KeyCode.S) or UserInputService:IsKeyDown(Enum.KeyCode.Down) then my += 1 end
+		if mx ~= 0 and my ~= 0 and not UserInputService.TouchEnabled then mx *= 0.7071; my *= 0.7071 end
+
+		local accel = isDashing and 4500 or 2850
+		local maxSpd = isDashing and 640 or 365
+		local drag = isDashing and 5.0 or 7.2
+		velX += mx * accel * dt; velY += my * accel * dt
+		velX *= math.exp(-drag * dt); velY *= math.exp(-drag * dt)
+
+		local spdSq = velX * velX + velY * velY
+		if spdSq > maxSpd * maxSpd then local s = maxSpd / math.sqrt(spdSq); velX *= s; velY *= s end
+
+		posX += velX * dt; posY += velY * dt
+		if posX < 10 then posX = 10; velX = 0 elseif posX > 600 then posX = 600; velX = 0 end
+		if posY < 42 then posY = 42; velY = 0 elseif posY > 590 then posY = 590; velY = 0 end
+
+		bankAng += ((velX / maxSpd) * 16 - bankAng) * math.min(1, dt * 14)
+		ship.Position = UDim2.fromOffset(posX, posY); ship.Rotation = bankAng
+		shipShadow.Visible = ship.Visible
+		shipShadow.Position = UDim2.fromOffset(posX + 10 - bankAng * 0.4, posY + 24)
+		shipShadow.Rotation = bankAng * 0.5
+
+		local manualFire = UserInputService:IsKeyDown(Enum.KeyCode.Space) or UserInputService:IsKeyDown(Enum.KeyCode.Return) or UserInputService:IsKeyDown(Enum.KeyCode.Z)
+		local rateMod = 1 - (player:GetAttribute("Upgrade_FireRate") or 0) * 0.06
+		if (manualFire or touchFiring or player:GetAttribute("AutoFire") == true) and fireCD <= 0 then
+			fireCD = 0.16 * rateMod
+			fireLasers()
+		end
+	else
+		shipShadow.Visible = false
+	end
+
+	local flame = currentSkin.Flame
+	if flame.Rainbow then
+		local baseIdx = math.floor(animT * 14)
+		for idx, th in ipairs(thrusters) do
+			th.O.BackgroundColor3 = rainbowColors[((baseIdx+idx)%6)+1]; th.M.BackgroundColor3 = rainbowColors[((baseIdx+idx+2)%6)+1]
+			th.T.BackgroundColor3 = rainbowColors[((baseIdx+idx+4)%6)+1]; th.C.BackgroundColor3 = Color3.new(1,1,1)
+		end
+	elseif flame.Cycle then
+		local flip = (math.floor(animT * 10) % 2 == 0)
+		for _, th in ipairs(thrusters) do th.O.BackgroundColor3 = flip and flame.O or flame.T; th.M.BackgroundColor3 = flame.M; th.T.BackgroundColor3 = flip and flame.T or flame.O end
+	end
+
+	local targetThrust = 5 + math.clamp(-velY * 0.05, -2, 14) + math.abs(velX) * 0.025 + (isDashing and 12 or 0)
+	thrust += (targetThrust - thrust) * math.min(1, dt * 14)
+	for idx, th in ipairs(thrusters) do
+		local len = math.max(3, math.floor(thrust + math.sin(animT * 55 + idx * 2.1) * 2.2))
+		th.O.Size = UDim2.fromOffset(4, len); th.M.Size = UDim2.fromOffset(4, math.max(2, math.floor(len * 0.68)))
+		th.C.Size = UDim2.fromOffset(2, math.max(1, math.floor(len * 0.36))); th.T.Size = UDim2.fromOffset(2, math.max(2, math.floor(len * 0.35)))
+		th.T.Position = UDim2.fromOffset(th.X + 1, 28 + len)
+	end
+
+	for i = #muzzleFX, 1, -1 do local m = muzzleFX[i]; m.Life -= dt; if m.Life <= 0 then m.F:Destroy(); table.remove(muzzleFX, i) else local f = 1 - (m.Life/0.065); m.F.BackgroundTransparency = 0.25 + f*0.75; m.Inner.BackgroundTransparency = f end end
+	for i = #barrelSparks, 1, -1 do local sp = barrelSparks[i]; sp.Life -= dt; if sp.Life <= 0 then sp.F:Destroy(); table.remove(barrelSparks, i) else sp.X += sp.VX*dt; sp.Y += sp.VY*dt; sp.F.Position = UDim2.fromOffset(sp.X, sp.Y); sp.F.BackgroundTransparency = 1-(sp.Life/0.09) end end
+	for i = #bullets, 1, -1 do local b = bullets[i]; if not b or not b.Parent then table.remove(bullets, i) else local ny = b.Position.Y.Offset - 680*dt; if ny < -24 then b:Destroy(); table.remove(bullets, i) else b.Position = UDim2.fromOffset(b.Position.X.Offset, ny) end end end
+end)
+
+local function checkReveal()
+	local inGame = (player:GetAttribute("InGame") == true)
+	gameGui.Enabled = inGame
+	if inGame then
+		local bonusHP = player:GetAttribute("Upgrade_Hull") or 0
+		player:SetAttribute("MaxShipHP", 5 + bonusHP)
+		player:SetAttribute("ShipHP", 5 + bonusHP)
+		if (player:GetAttribute("Upgrade_Shield") or 0) >= 1 then
+			player:SetAttribute("AegisActive", true)
+		end
+		resetShipState()
+	end
+end
+checkReveal(); player:GetAttributeChangedSignal("InGame"):Connect(checkReveal)

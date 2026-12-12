@@ -1,0 +1,8 @@
+{
+  "name": "SOUL BREAKER",
+  "description": "Playable retro arcade alien shooter prototype and Roblox Luau scripting workbench for SOUL BREAKER.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

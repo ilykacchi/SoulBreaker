@@ -1,0 +1,169 @@
+@import "tailwindcss";
+
+@theme {
+  --font-pixel-bold: "Jersey 10", monospace;
+  --font-pixel: "DotGothic16", monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: #000000;
+  overflow: hidden;
+  font-family: "DotGothic16", monospace;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.crt-scanlines {
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 50%,
+    rgba(0, 0, 0, 0.22) 50%
+  );
+  background-size: 100% 3px;
+}
+
+@keyframes soulHeartbeat {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 6px rgba(56, 232, 255, 0.45));
+  }
+  14% {
+    transform: scale(1.12);
+    filter: drop-shadow(0 0 14px rgba(56, 232, 255, 0.85));
+  }
+  26% {
+    transform: scale(1.02);
+    filter: drop-shadow(0 0 7px rgba(56, 232, 255, 0.5));
+  }
+  38% {
+    transform: scale(1.08);
+    filter: drop-shadow(0 0 12px rgba(56, 232, 255, 0.75));
+  }
+  55% {
+    transform: scale(1);
+  }
+}
+
+@keyframes soulRingPulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+@keyframes orbitSpinSlow {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes horizonSweep {
+  0% {
+    transform: translateX(-140%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(140%);
+    opacity: 0;
+  }
+}
+
+@keyframes logoFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes startBlink {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+@keyframes controlGlowWave {
+  0%, 100% {
+    opacity: 0.45;
+    filter: drop-shadow(0 0 2px rgba(56, 232, 255, 0.18));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 9px rgba(56, 232, 255, 0.95)) drop-shadow(0 0 18px rgba(56, 232, 255, 0.55));
+  }
+}
+
+.animate-soul-heart {
+  animation: soulHeartbeat 2.2s steps(6, end) infinite;
+}
+
+.animate-soul-ring {
+  animation: soulRingPulse 2.2s ease-out infinite;
+}
+
+.animate-orbit-spin {
+  animation: orbitSpinSlow 24s linear infinite;
+}
+
+.animate-horizon-sweep {
+  animation: horizonSweep 3.2s linear infinite;
+}
+
+.animate-logo-float {
+  animation: logoFloat 4s ease-in-out infinite;
+}
+
+.animate-start-pulse {
+  animation: startBlink 1.8s steps(4, end) infinite;
+}
+
+.animate-control-glow {
+  animation: controlGlowWave 2.4s ease-in-out infinite;
+}
+
+@keyframes frameRattle {
+  0%, 100% {
+    transform: translate(0px, 0px);
+  }
+  25% {
+    transform: translate(-2px, 1px);
+  }
+  50% {
+    transform: translate(2px, -1px);
+  }
+  75% {
+    transform: translate(-1px, -1px);
+  }
+}
+
+.animate-frame-rattle {
+  animation: frameRattle 0.18s steps(2, end) infinite;
+}

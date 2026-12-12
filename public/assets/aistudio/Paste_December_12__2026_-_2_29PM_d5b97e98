@@ -1,0 +1,374 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
+
+local player = Players.LocalPlayer
+pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false) end)
+player:SetAttribute("GameStarted", false)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "SoulbreakerSplitLogoUI"; gui.IgnoreGuiInset = true; gui.ResetOnSpawn = false; gui.DisplayOrder = 95
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local bg = Instance.new("Frame", gui); bg.Size = UDim2.fromScale(1, 1); bg.BackgroundColor3 = Color3.fromRGB(4, 3, 9); bg.BorderSizePixel = 0
+local lorePage = Instance.new("Frame", bg); lorePage.Name = "LorePage"; lorePage.Size = UDim2.fromScale(1, 1); lorePage.BackgroundColor3 = Color3.fromRGB(3, 2, 7); lorePage.BorderSizePixel = 0; lorePage.Visible = false; lorePage.ClipsDescendants = true
+local titlePage = Instance.new("Frame", bg); titlePage.Name = "TitlePage"; titlePage.Size = UDim2.fromScale(1, 1); titlePage.BackgroundColor3 = Color3.fromRGB(4, 3, 9); titlePage.BorderSizePixel = 0; titlePage.ClipsDescendants = true
+
+local fullFont = {
+	A={"01110","10001","10001","01110","10001","10001","10001"}, B={"11110","10001","10001","01110","10001","10001","11110"},
+	C={"01111","10000","10000","10000","10000","10000","01111"}, D={"11110","10001","10001","01110","10001","10001","11110"}, -- clean D below
+	E={"11111","10000","10000","01111","10000","10000","11111"}, F={"11111","10000","10000","01111","10000","10000","10000"},
+	G={"01111","10000","10000","10111","10001","10001","01111"}, H={"10001","10001","10001","01110","10001","10001","10001"},
+	I={"11111","00100","00100","00100","00100","00100","11111"}, J={"00111","00010","00010","00010","10010","10010","01100"},
+	K={"10001","10010","10100","01000","10100","10010","10001"}, L={"10000","10000","10000","10000","10000","10000","01111"},
+	M={"10001","11011","10101","10001","10001","10001","10001"}, N={"10001","11001","10101","10011","10001","10001","10001"},
+	O={"01110","10001","10001","01110","10001","10001","01110"}, P={"11110","10001","10001","01110","10000","10000","00000"},
+	Q={"01110","10001","10001","01110","10101","10010","01101"}, R={"11110","10001","10001","01110","10100","10010","10001"},
+	S={"01111","10000","10000","01110","00001","00001","11110"}, T={"11111","00100","00100","00100","00100","00100","00100"},
+	U={"10001","10001","10001","10001","10001","10001","01110"}, V={"10001","10001","10001","10001","10001","01010","00100"},
+	W={"10001","10001","10001","10001","10101","11011","10001"}, X={"10001","10001","01010","00100","01010","10001","10001"},
+	Y={"10001","10001","01010","00100","00100","00100","00100"}, Z={"11111","00001","00010","00100","01000","10000","11111"},
+	["0"]={"01110","10011","10101","10101","11001","10001","01110"}, ["1"]={"00100","01100","00100","00100","00100","00100","01110"},
+	["2"]={"01110","10001","00001","00110","01000","10000","11111"}, ["3"]={"11110","00001","00001","01110","00001","00001","11110"},
+	["4"]={"00010","00110","01010","10010","01111","00010","00010"}, ["5"]={"11111","10000","11110","00001","00001","10001","01110"},
+	["6"]={"01110","10000","11110","10001","10001","10001","01110"}, ["7"]={"11111","00001","00010","00100","01000","01000","01000"},
+	["8"]={"01110","10001","10001","01110","10001","10001","01110"}, ["9"]={"01110","10001","10001","01111","00001","00001","01110"},
+	[":"]={"00000","00100","00100","00000","00100","00100","00000"}, ["/"]={"00001","00010","00010","00100","01000","01000","10000"},
+	["."]={"00000","00000","00000","00000","00000","01100","01100"}, [","]={"00000","00000","00000","00000","00100","00100","01000"},
+	["-"]={"00000","00000","00000","11111","00000","00000","00000"}, ["["]={"01110","01000","01000","01000","01000","01000","01110"},
+	["]"]={"01110","00010","00010","00010","00010","00010","01110"}, [" "]={"00000","00000","00000","00000","00000","00000","00000"},
+}
+fullFont.D = {"11110","10001","10001","10001","10001","10001","11110"}
+fullFont.O = {"01110","10001","10001","10001","10001","10001","01110"}
+
+local function drawLine(parent, txt, yScale, pSize, color, z)
+	txt = string.upper(txt)
+	local step = 6 * pSize; local w = math.max(1, #txt * step - pSize)
+	local box = Instance.new("Frame"); box.Size = UDim2.fromOffset(w, 7 * pSize); box.Position = UDim2.new(0.5, -w / 2, yScale, 0)
+	box.BackgroundTransparency = 1; box.ZIndex = z or 6
+	for i = 1, #txt do
+		local g = fullFont[string.sub(txt, i, i)] or fullFont[" "]; local ox = (i - 1) * step
+		for r = 1, 7 do for c = 1, 5 do if string.sub(g[r], c, c) == "1" then
+					local pxF = Instance.new("Frame"); pxF.Size = UDim2.fromOffset(pSize, pSize); pxF.Position = UDim2.fromOffset(ox + (c - 1) * pSize, (r - 1) * pSize)
+					pxF.BackgroundColor3 = color or Color3.new(1, 1, 1); pxF.BorderSizePixel = 0; pxF.ZIndex = z or 6; pxF.Parent = box
+				end end end
+	end
+	box.Parent = parent; return box
+end
+
+-- 1. 3D Warp-Star Tunnel & Void Core With 3D Orbiting Ring
+local corePlanet = Instance.new("Frame", titlePage)
+corePlanet.AnchorPoint = Vector2.new(0.5, 0.5); corePlanet.Size = UDim2.fromOffset(205, 205); corePlanet.Position = UDim2.fromScale(0.5, 0.29)
+corePlanet.BackgroundColor3 = Color3.fromRGB(9, 8, 22); corePlanet.BackgroundTransparency = 0.12; corePlanet.BorderSizePixel = 0; corePlanet.ZIndex = 4
+Instance.new("UICorner", corePlanet).CornerRadius = UDim.new(1, 0)
+local coreRim = Instance.new("UIStroke", corePlanet); coreRim.Color = Color3.fromRGB(50, 205, 240); coreRim.Thickness = 2; coreRim.Transparency = 0.55
+
+local stars3D, orbiters, enemies3D, heartSparks = {}, {}, {}, {}
+for i = 1, 65 do
+	local s = Instance.new("Frame", titlePage); s.BorderSizePixel = 0; s.ZIndex = 1
+	s.BackgroundColor3 = (i % 4 == 0) and Color3.fromRGB(115, 235, 255) or Color3.fromRGB(205, 215, 240)
+	table.insert(stars3D, {F = s, X = (math.random() - 0.5) * 2.2, Y = (math.random() - 0.5) * 1.6, Z = 0.25 + math.random() * 2.3})
+end
+
+for i = 1, 12 do
+	local orb = Instance.new("Frame", titlePage); orb.Size = UDim2.fromOffset(5, 5)
+	orb.BackgroundColor3 = (i % 2 == 0) and Color3.fromRGB(80, 240, 255) or Color3.fromRGB(175, 120, 245); orb.BorderSizePixel = 0
+	table.insert(orbiters, {F = orb, Offset = (i / 12) * math.pi * 2})
+end
+
+-- 2. 3D Fly-By Enemy Squadrons (Zooming From Distant Horizon Past Your Ship!)
+local flyGrids = {
+	{"...OO..OO...","..ODSOOSDO..",".ODPCCCCPDO.","ODPPCWCCPPDO","ODDDDDDDDDDO",".OO.DMMD.OO."},
+	{"....OOO....","...ODSSO...","..ODPWPDO..",".ODPCCCPDO.","ODPMMMMMPDO","OD.OMMMO.DO"},
+	{"..OOO....OOO..",".ODSSOOOOSSDO.","ODPPCCWWCCPPDO","ODPPMMMMMMPPDO","ODDDCCCCCCDDDO",".OOD.OMMO.DOO."},
+	{"......O......","....ODSSO....","..OODPPPDOO..",".ODPCCWCCPDO.","ODPDDDDDDDPDO","OD.O.OMMO.O.DO"},
+}
+local flyPals = {
+	{O=Color3.fromRGB(9,11,16), D=Color3.fromRGB(28,34,46), S=Color3.fromRGB(145,165,190), M=Color3.fromRGB(55,35,90),  P=Color3.fromRGB(110,65,165), C=Color3.fromRGB(65,230,255), W=Color3.new(1,1,1)},
+	{O=Color3.fromRGB(9,11,16), D=Color3.fromRGB(28,34,46), S=Color3.fromRGB(145,165,190), M=Color3.fromRGB(80,22,35),  P=Color3.fromRGB(155,40,60),  C=Color3.fromRGB(255,110,95), W=Color3.new(1,1,1)},
+	{O=Color3.fromRGB(9,11,16), D=Color3.fromRGB(28,34,46), S=Color3.fromRGB(145,165,190), M=Color3.fromRGB(32,60,88),  P=Color3.fromRGB(65,120,165), C=Color3.fromRGB(165,240,255),W=Color3.new(1,1,1)},
+	{O=Color3.fromRGB(9,11,16), D=Color3.fromRGB(28,34,46), S=Color3.fromRGB(145,165,190), M=Color3.fromRGB(85,50,20),  P=Color3.fromRGB(170,105,40), C=Color3.fromRGB(255,220,95), W=Color3.new(1,1,1)},
+}
+
+for i = 1, 9 do
+	local grid = flyGrids[((i - 1) % #flyGrids) + 1]
+	local pal = flyPals[((i - 1) % #flyPals) + 1]
+	local w, h = #grid[1] * 2, #grid * 2
+	local ef = Instance.new("Frame", titlePage)
+	ef.AnchorPoint = Vector2.new(0.5, 0.5); ef.Size = UDim2.fromOffset(w, h); ef.BackgroundTransparency = 1; ef.ZIndex = 3
+	local sc = Instance.new("UIScale", ef)
+
+	for r = 1, #grid do
+		local rowStr = grid[r]
+		for c = 1, #rowStr do
+			local col = pal[string.sub(rowStr, c, c)]
+			if col then
+				local p = Instance.new("Frame", ef); p.Size = UDim2.fromOffset(2, 2); p.Position = UDim2.fromOffset((c-1)*2, (r-1)*2)
+				p.BackgroundColor3 = col; p.BorderSizePixel = 0; p.ZIndex = 3
+			end
+		end
+	end
+
+	local ang = (i / 9) * math.pi * 2 + math.random() * 0.4
+	local rad = 0.28 + math.random() * 0.34
+	table.insert(enemies3D, {
+		F = ef, Scale = sc,
+		X = math.cos(ang) * rad,
+		Y = math.sin(ang) * rad * 0.68,
+		Z = 0.4 + (i / 9) * 2.8,
+	})
+end
+
+-- 3. Split Logo ("S@UL" + "BREAKER")
+local titleGlyphs = {
+	S={"011111111","111111111","111000011","111111100","011111110","000000111","110000111","111111111","011111110"},
+	["@"]={"000000000","011000110","111101111","111111111","111111111","011111110","001111100","000111000","000010000"},
+	U={"00000000","11100111","11100111","11100111","11100111","11100111","11111111","01111110","00000000"},
+	L={"0000000","1110000","1110000","1110000","1110000","1110000","1111111","1111111","0000000"},
+	B={"111111100","111111110","111000111","111111110","111111110","111000111","110000111","111111110","111111100"},
+	R={"00000000","11111110","11100111","11111110","11111100","11101110","11100111","11100111","00000000"},
+	E={"00000000","11111111","11100000","11111110","11111110","11100000","11111111","11111111","00000000"},
+	A={"00000000","01111110","11100111","11111111","11111111","11100111","11100111","11100111","00000000"},
+	K={"00000000","11100111","11101110","11111100","11111000","11111100","11101110","11100111","00000000"}
+}
+
+local function buildWordCluster(parent, wordStr, px, gap, yOffset)
+	local cols = 0; for i = 1, #wordStr do cols += #titleGlyphs[string.sub(wordStr, i, i)][1] end
+	local w = (cols * px) + ((#wordStr - 1) * gap)
+	local holder = Instance.new("Frame", parent); holder.Size = UDim2.fromOffset(w, 9 * px); holder.Position = UDim2.new(0.5, -w / 2, 0.23, yOffset)
+	holder.BackgroundTransparency = 1; holder.ZIndex = 7
+	local cx, heartParts = 0, {}
+	for idx = 1, #wordStr do
+		local ch = string.sub(wordStr, idx, idx); local g = titleGlyphs[ch]; local cCount = #g[1]
+		for r = 1, 9 do for c = 1, cCount do if string.sub(g[r], c, c) == "1" then
+					local lx, ly = cx + (c - 1) * px, (r - 1) * px
+					if ch == "@" then
+						local hp = Instance.new("Frame", holder); hp.Size = UDim2.fromOffset(px, px); hp.Position = UDim2.fromOffset(lx, ly)
+						hp.BackgroundColor3 = (r <= 3 and c <= 4) and Color3.fromRGB(190, 252, 255) or Color3.fromRGB(50, 225, 250); hp.BorderSizePixel = 0; hp.ZIndex = 9; table.insert(heartParts, hp)
+					else
+						local sh = Instance.new("Frame", holder); sh.Size = UDim2.fromOffset(px, px); sh.Position = UDim2.fromOffset(lx + 3, ly + 3); sh.BackgroundColor3 = Color3.fromRGB(38, 34, 70); sh.BorderSizePixel = 0; sh.ZIndex = 6
+						local fg = Instance.new("Frame", holder); fg.Size = UDim2.fromOffset(px, px); fg.Position = UDim2.fromOffset(lx, ly); fg.BackgroundColor3 = Color3.new(1, 1, 1); fg.BorderSizePixel = 0; fg.ZIndex = 7
+					end
+				end end end
+		cx += (cCount * px) + gap
+	end
+	return holder, heartParts
+end
+
+local topWord, heartBlocks = buildWordCluster(titlePage, "S@UL", 8, 4, -14)
+local botWord = buildWordCluster(titlePage, "BREAKER", 7, 3, 64)
+
+local slashHolder = Instance.new("Frame", titlePage); slashHolder.Size = UDim2.fromOffset(460, 20); slashHolder.Position = UDim2.new(0.5, -230, 0.23, 48); slashHolder.BackgroundTransparency = 1; slashHolder.ZIndex = 8
+local slashDots = {}
+for step = 0, 56 do
+	local p = Instance.new("Frame", slashHolder); p.Size = UDim2.fromOffset(8, 3); p.Position = UDim2.fromOffset(step * 8, math.floor(math.sin(step * 0.12) * 3) + 6)
+	p.BackgroundColor3 = (step > 14 and step < 42) and Color3.fromRGB(80, 240, 255) or Color3.fromRGB(45, 135, 165); p.BorderSizePixel = 0; p.ZIndex = 8; table.insert(slashDots, p)
+end
+
+-- 4. Start Button & Hero Starfighter
+local startBtn = Instance.new("TextButton", titlePage); startBtn.Size = UDim2.fromOffset(220, 44); startBtn.Position = UDim2.new(0.5, -110, 0.52, -6); startBtn.BackgroundTransparency = 1; startBtn.Text = ""; startBtn.ZIndex = 12
+local startBox = drawLine(titlePage, "START", 0.52, 4, Color3.fromRGB(255, 245, 110), 10)
+local cursor = Instance.new("Frame", titlePage); cursor.Size = UDim2.fromOffset(27, 24); cursor.Position = UDim2.new(0.5, -startBox.Size.X.Offset / 2 - 42, 0.52, 2); cursor.BackgroundTransparency = 1; cursor.ZIndex = 10
+local hGrid = {"011000110","111101111","111111111","111111111","011111110","001111100","000111000","000010000"}
+for r = 1, 8 do for c = 1, 9 do if string.sub(hGrid[r], c, c) == "1" then
+			local p = Instance.new("Frame", cursor); p.Size = UDim2.fromOffset(3, 3); p.Position = UDim2.fromOffset((c - 1) * 3, (r - 1) * 3); p.BackgroundColor3 = Color3.fromRGB(60, 235, 255); p.BorderSizePixel = 0; p.ZIndex = 10
+		end end end
+drawLine(titlePage, "[PRESS ENTER OR SPACE]", 0.61, 2, Color3.fromRGB(150, 160, 190), 10)
+
+local heroShip = Instance.new("Frame", titlePage); heroShip.Size = UDim2.fromOffset(30, 46); heroShip.AnchorPoint = Vector2.new(0.5, 0.5); heroShip.Position = UDim2.fromScale(0.5, 0.80)
+heroShip.BackgroundTransparency = 1; heroShip.ZIndex = 10
+local heroScale = Instance.new("UIScale", heroShip); heroScale.Scale = 2.2
+local sPal = {O=Color3.fromRGB(15,15,28), W=Color3.fromRGB(242,246,255), S=Color3.fromRGB(155,170,200), C=Color3.fromRGB(60,235,255), R=Color3.fromRGB(255,65,95)}
+local sGrid = {".......O.......","......OWO......","......OWO......",".....OWCWO.....",".....OWCWO.....","....OWCCCWO....","...OOWWWWSOO...","..OOWWWWWWROO..",".OOWSWWWWWWSOO.","OORWWWSWWSWWROO","OCWWWWWWWWWWWCO","OOWW.OWWWO.WWOO","OO...OWWWO...OO","......OOO......"}
+for r = 1, #sGrid do for c = 1, #sGrid[r] do
+		local col = sPal[string.sub(sGrid[r], c, c)]
+		if col then local p = Instance.new("Frame", heroShip); p.Size = UDim2.fromOffset(2, 2); p.Position = UDim2.fromOffset((c - 1) * 2, (r - 1) * 2); p.BackgroundColor3 = col; p.BorderSizePixel = 0; p.ZIndex = 10 end
+	end end
+local titleFlames = {}
+for _, fx in ipairs({10, 16}) do
+	local fl = Instance.new("Frame", heroShip); fl.Position = UDim2.fromOffset(fx, 28); fl.Size = UDim2.fromOffset(4, 9); fl.BackgroundColor3 = Color3.fromRGB(70, 235, 255); fl.BorderSizePixel = 0; fl.ZIndex = 9; table.insert(titleFlames, fl)
+end
+
+local tLeft = drawLine(titlePage, "SECTOR: VOID-09", 0.94, 2, Color3.fromRGB(70, 130, 160), 10); tLeft.Position = UDim2.new(0, 24, 0.94, 0)
+local eqHolder = Instance.new("Frame", titlePage); eqHolder.Size = UDim2.fromOffset(48, 18); eqHolder.AnchorPoint = Vector2.new(1, 1); eqHolder.Position = UDim2.new(1, -24, 0.94, -4); eqHolder.BackgroundTransparency = 1; eqHolder.ZIndex = 10
+local eqBars = {}
+for b = 1, 6 do local bar = Instance.new("Frame", eqHolder); bar.AnchorPoint = Vector2.new(0, 1); bar.Size = UDim2.fromOffset(5, 6); bar.Position = UDim2.new(0, (b - 1) * 8, 1, 0); bar.BackgroundColor3 = Color3.fromRGB(60, 235, 255); bar.BorderSizePixel = 0; bar.ZIndex = 10; table.insert(eqBars, bar) end
+local tRight = drawLine(titlePage, "SIGNAL: 01", 0.94, 2, Color3.fromRGB(70, 130, 160), 10); tRight.AnchorPoint = Vector2.new(1, 0); tRight.Position = UDim2.new(1, -24, 0.94, 0)
+
+-- 5. Lore Page (3D Star-Tunnel + 2.5D Tilted Radar Ring)
+drawLine(lorePage, "INCOMING TRANSMISSION // VOID-09", 0.06, 2, Color3.fromRGB(60, 235, 255), 8)
+local loreDiv = Instance.new("Frame", lorePage); loreDiv.AnchorPoint = Vector2.new(0.5, 0); loreDiv.Size = UDim2.fromOffset(400, 2); loreDiv.Position = UDim2.fromScale(0.5, 0.095); loreDiv.BackgroundColor3 = Color3.fromRGB(25, 90, 120); loreDiv.BorderSizePixel = 0; loreDiv.ZIndex = 8
+
+local loreStars = {}
+for i = 1, 45 do
+	local ls = Instance.new("Frame", lorePage); ls.Size = UDim2.fromOffset(2, 2); ls.BackgroundColor3 = (i % 6 == 0) and Color3.fromRGB(115, 225, 250) or Color3.fromRGB(165, 170, 200); ls.BorderSizePixel = 0; ls.ZIndex = 2
+	table.insert(loreStars, {F = ls, X = (math.random()-0.5)*2, Y = (math.random()-0.5)*1.5, Z = 0.3 + math.random()*2.2, Cutoff = (i / 45)})
+end
+
+local beacon = Instance.new("Frame", lorePage); beacon.AnchorPoint = Vector2.new(0.5, 0.5); beacon.Size = UDim2.fromOffset(18, 16); beacon.Position = UDim2.fromScale(0.5, 0.22); beacon.BackgroundTransparency = 1; beacon.Visible = false; beacon.ZIndex = 3
+for r = 1, 8 do for c = 1, 9 do if string.sub(hGrid[r], c, c) == "1" then local p = Instance.new("Frame", beacon); p.Size = UDim2.fromOffset(2, 2); p.Position = UDim2.fromOffset((c-1)*2, (r-1)*2); p.BackgroundColor3 = Color3.fromRGB(60, 235, 255); p.BackgroundTransparency = 0.25; p.BorderSizePixel = 0; p.ZIndex = 3 end end end
+local beaconRing = Instance.new("Frame", lorePage); beaconRing.AnchorPoint = Vector2.new(0.5, 0.5); beaconRing.Position = UDim2.fromScale(0.5, 0.22); beaconRing.BackgroundTransparency = 1; beaconRing.Visible = false; beaconRing.ZIndex = 3
+Instance.new("UICorner", beaconRing).CornerRadius = UDim.new(1, 0)
+local ringStroke = Instance.new("UIStroke", beaconRing); ringStroke.Color = Color3.fromRGB(60, 235, 255); ringStroke.Thickness = 2
+
+local loreContainer = Instance.new("Frame", lorePage); loreContainer.Size = UDim2.new(1, 0, 0, 950); loreContainer.Position = UDim2.new(0, 0, 1.02, 0); loreContainer.BackgroundTransparency = 1; loreContainer.ZIndex = 6
+local loreLines = {
+	{T="FIRST, THE OUTER COLONIES", C=Color3.fromRGB(235,238,248)}, {T="WENT DARK.", C=Color3.fromRGB(235,238,248)}, {T=""},
+	{T="THEN THE STARS", C=Color3.fromRGB(235,238,248)}, {T="BEGAN TO VANISH.", C=Color3.fromRGB(165,180,215)}, {T=""},
+	{T="EVERY FLEET WE SENT", C=Color3.fromRGB(235,238,248)}, {T="NEVER CAME BACK.", C=Color3.fromRGB(255,130,145)}, {T=""},
+	{T="ONLY ONE SIGNAL", C=Color3.fromRGB(90,240,255)}, {T="STILL ANSWERS IN", C=Color3.fromRGB(235,238,248)}, {T="THE VOID.", C=Color3.fromRGB(90,240,255)}, {T=""},
+	{T="IGNITE THE CORE.", C=Color3.fromRGB(255,245,110)}, {T="TAKE BACK THE SKY.", C=Color3.fromRGB(90,240,255)},
+}
+for idx, item in ipairs(loreLines) do if item.T ~= "" then local row = drawLine(loreContainer, item.T, 0, 3, item.C, 6); row.Position = UDim2.new(0.5, -row.Size.X.Offset / 2, 0, (idx - 1) * 44) end end
+local skipBtn = Instance.new("TextButton", lorePage); skipBtn.Size = UDim2.fromOffset(320, 34); skipBtn.Position = UDim2.new(0.5, -160, 0.90, 0); skipBtn.BackgroundTransparency = 1; skipBtn.Text = ""; skipBtn.ZIndex = 12
+drawLine(lorePage, "[ENTER OR SPACE TO SKIP]", 0.91, 2, Color3.fromRGB(125, 135, 160), 8)
+
+-- 6. CRT, Flash & Cyan Heart Engulf
+local crt = Instance.new("Frame", gui); crt.Size = UDim2.fromScale(1, 1); crt.BackgroundTransparency = 1; crt.ZIndex = 40
+local grid = Instance.new("UIGridLayout", crt); grid.CellSize = UDim2.new(1, 0, 0, 2); grid.CellPadding = UDim2.new(0, 0, 0, 3)
+for _ = 1, 220 do local l = Instance.new("Frame", crt); l.BackgroundColor3 = Color3.new(0, 0, 0); l.BackgroundTransparency = 0.80; l.BorderSizePixel = 0 end
+local flash = Instance.new("Frame", gui); flash.Size = UDim2.fromScale(1, 1); flash.BackgroundColor3 = Color3.fromRGB(210, 250, 255); flash.BackgroundTransparency = 1; flash.BorderSizePixel = 0; flash.ZIndex = 50
+local transitionLayer = Instance.new("Frame", gui); transitionLayer.Size = UDim2.fromScale(1, 1); transitionLayer.BackgroundTransparency = 1; transitionLayer.ZIndex = 90; transitionLayer.Visible = false
+local heartHolder = Instance.new("Frame", transitionLayer); heartHolder.BackgroundTransparency = 1; heartHolder.ZIndex = 91
+local heartPx = {}
+for r = 1, 8 do for c = 1, 9 do if string.sub(hGrid[r], c, c) == "1" then local p = Instance.new("Frame", heartHolder); p.BackgroundColor3 = Color3.fromRGB(60, 235, 255); p.BorderSizePixel = 0; p.ZIndex = 91; table.insert(heartPx, {Frame = p, R = r - 1, C = c - 1}) end end end
+
+local t, splitting, splitTimer, loreActive, scrollY, finished = 0, false, 0, false, 1.02, false
+
+local function triggerHeartTransition()
+	if finished then return end
+	finished = true; loreActive = false; lorePage.Visible = false
+	player:SetAttribute("GameStarted", true); transitionLayer.Visible = true
+	local progress = 0; local expandConn
+	expandConn = RunService.RenderStepped:Connect(function(rawDt)
+		progress += math.min(rawDt, 0.05) * 1.5
+		local pxSize = math.max(2, math.floor(4 + (progress^3) * 420)); local w, h = pxSize * 9, pxSize * 8
+		heartHolder.Size = UDim2.fromOffset(w, h); heartHolder.Position = UDim2.new(0.5, -w / 2, 0.5, -h / 2)
+		for _, item in ipairs(heartPx) do item.Frame.Size = UDim2.fromOffset(pxSize, pxSize); item.Frame.Position = UDim2.fromOffset(item.C * pxSize, item.R * pxSize) end
+		if progress >= 1 then
+			expandConn:Disconnect(); bg.Visible = false; player:SetAttribute("ReadyForStage", true)
+			local fade = 0; local fadeConn
+			fadeConn = RunService.RenderStepped:Connect(function(fdt)
+				fade += math.min(fdt, 0.05) * 2.2
+				for _, item in ipairs(heartPx) do item.Frame.BackgroundTransparency = math.clamp(fade, 0, 1) end
+				if fade >= 1 then fadeConn:Disconnect(); gui:Destroy() end
+			end)
+		end
+	end)
+end
+
+local function spawnHeartBurst()
+	for i = 1, 20 do
+		local sp = Instance.new("Frame", titlePage); sp.Size = UDim2.fromOffset(4, 4); sp.Position = UDim2.fromScale(0.5, 0.28)
+		sp.BackgroundColor3 = (i % 2 == 0) and Color3.fromRGB(70, 240, 255) or Color3.new(1, 1, 1); sp.BorderSizePixel = 0; sp.ZIndex = 12
+		local ang = (i / 20) * math.pi * 2 + math.random() * 0.3; local spd = 180 + math.random() * 220
+		table.insert(heartSparks, {F = sp, X = 0, Y = 0, VX = math.cos(ang) * spd, VY = math.sin(ang) * spd, Life = 0.55})
+	end
+end
+
+local function startSplit()
+	if titlePage.Visible and not splitting then
+		splitting = true; flash.BackgroundTransparency = 0.15; lorePage.Visible = true; spawnHeartBurst()
+		for _, d in ipairs(slashDots) do d.BackgroundColor3 = Color3.new(1, 1, 1) end
+	elseif loreActive then triggerHeartTransition() end
+end
+
+startBtn.MouseButton1Click:Connect(startSplit); skipBtn.MouseButton1Click:Connect(startSplit)
+UserInputService.InputBegan:Connect(function(inp, gp)
+	if gp or not gui.Parent or not bg.Visible then return end
+	if inp.KeyCode == Enum.KeyCode.Z or inp.KeyCode == Enum.KeyCode.Return or inp.KeyCode == Enum.KeyCode.Space then startSplit() end
+end)
+
+RunService.RenderStepped:Connect(function(rawDt)
+	local dt = math.min(rawDt, 0.05)
+	local hideCursor = (gui.Parent ~= nil and bg.Visible) or (player:GetAttribute("InGame") == true and player:GetAttribute("Paused") ~= true and player:GetAttribute("GameOver") ~= true)
+	if UserInputService.MouseIconEnabled == hideCursor then UserInputService.MouseIconEnabled = not hideCursor end
+	if not gui.Parent or not bg.Visible then return end
+	crt.Visible = (player:GetAttribute("CRTEnabled") ~= false); t += dt
+
+	if titlePage.Visible then
+		local pulse = (math.sin(t * 5.2) > 0.65)
+		for _, hp in ipairs(heartBlocks) do hp.BackgroundColor3 = pulse and Color3.fromRGB(195, 255, 255) or Color3.fromRGB(50, 225, 250) end
+		for idx, bar in ipairs(eqBars) do bar.Size = UDim2.fromOffset(5, 3 + math.floor((math.sin(t * 9 + idx * 0.8) + 1) * 7)) end
+		cursor.Visible = (math.floor(t * 2) % 2 == 0)
+
+		-- 3D Warp-Star Tunnel
+		for _, s in ipairs(stars3D) do
+			s.Z -= (splitting and 2.5 or 0.75) * dt
+			if s.Z <= 0.15 then s.Z = 2.5; s.X = (math.random()-0.5)*2.2; s.Y = (math.random()-0.5)*1.6 end
+			local sz = math.clamp(math.floor(3.5 / s.Z), 1, 5)
+			s.F.Size = UDim2.fromOffset(sz, sz)
+			s.F.Position = UDim2.fromScale(0.5 + (s.X / s.Z) * 0.5, 0.42 + (s.Y / s.Z) * 0.44)
+			s.F.BackgroundTransparency = math.clamp((s.Z - 0.15) / 2.2 * 0.7, 0.05, 0.85)
+		end
+
+		-- 3D Enemy Squadron Fly-Bys (Zooming past your cockpit from deep space!)
+		for _, e in ipairs(enemies3D) do
+			e.Z -= (splitting and 3.4 or 0.92) * dt
+			if e.Z <= 0.14 then
+				e.Z = 3.0 + math.random() * 0.8
+				local ang = math.random() * math.pi * 2
+				local rad = 0.28 + math.random() * 0.34
+				e.X = math.cos(ang) * rad
+				e.Y = math.sin(ang) * rad * 0.68
+			end
+			e.F.Position = UDim2.fromScale(0.5 + (e.X / e.Z) * 0.65, 0.44 + (e.Y / e.Z) * 0.52)
+			e.Scale.Scale = math.clamp(0.75 / e.Z, 0.18, 2.8)
+			e.F.Rotation = e.X * 22
+			e.F.ZIndex = (e.Z < 0.85) and 9 or 3
+		end
+
+		-- 3D Orbiting Ring Around Void Core
+		for _, orb in ipairs(orbiters) do
+			local ang = t * 1.45 + orb.Offset; local z3d = math.sin(ang)
+			local sz = math.floor(4 + (z3d + 1) * 2)
+			orb.F.Size = UDim2.fromOffset(sz, sz)
+			orb.F.Position = UDim2.new(0.5, math.cos(ang) * 200 - sz/2, 0.29, z3d * 36 - sz/2)
+			orb.F.ZIndex = (z3d > 0) and 9 or 2; orb.F.BackgroundTransparency = (z3d > 0) and 0 or 0.45
+		end
+
+		if splitting then
+			local p = math.clamp(splitTimer / 0.72, 0, 1)
+			heroScale.Scale = math.max(0.25, 2.2 * (1 - p * 0.85))
+			heroShip.Position = UDim2.fromScale(0.5, 0.80 - p * 0.22)
+		else
+			heroScale.Scale = 2.2
+			heroShip.Position = UDim2.fromScale(0.5, 0.80)
+			heroShip.Rotation = math.sin(t * 1.6) * 5
+		end
+		for idx, fl in ipairs(titleFlames) do fl.Size = UDim2.fromOffset(4, (splitting and 22 or 8) + math.floor((math.sin(t * 45 + idx) + 1) * 3)) end
+
+		for i = #heartSparks, 1, -1 do
+			local sp = heartSparks[i]; sp.Life -= dt
+			if sp.Life <= 0 then sp.F:Destroy(); table.remove(heartSparks, i)
+			else sp.X += sp.VX * dt; sp.Y += sp.VY * dt; sp.F.Position = UDim2.new(0.5, math.floor(sp.X), 0.28, math.floor(sp.Y)); sp.F.BackgroundTransparency = 1 - (sp.Life / 0.55) end
+		end
+		if splitting then
+			splitTimer += dt; flash.BackgroundTransparency = math.clamp(splitTimer * 2.2, 0, 1)
+			local shake = (splitTimer < 0.22) and math.random(-4, 4) or 0
+			titlePage.Position = UDim2.fromOffset(shake, shake)
+			topWord.Position = UDim2.new(0.5, -topWord.Size.X.Offset / 2 - splitTimer * 520, 0.23, -14 - splitTimer * 130)
+			botWord.Position = UDim2.new(0.5, -botWord.Size.X.Offset / 2 + splitTimer * 520, 0.23, 64 + splitTimer * 130)
+			for _, d in ipairs(slashDots) do d.BackgroundTransparency = math.clamp(splitTimer * 2.5, 0, 1) end
+			titlePage.BackgroundTransparency = math.clamp(splitTimer * 1.4, 0, 1)
+			if splitTimer >= 0.72 then titlePage.Visible = false; titlePage.Position = UDim2.fromOffset(0, 0); loreActive = true end
+		end
+	elseif loreActive then
+		scrollY -= 0.065 * dt; loreContainer.Position = UDim2.fromScale(0, scrollY)
+		local prog = math.clamp((1.02 - scrollY) / 1.9, 0, 1)
+		for _, ls in ipairs(loreStars) do
+			ls.Z -= 0.35 * dt
+			if ls.Z <= 0.2 then ls.Z = 2.4; ls.X = (math.random()-0.5)*2; ls.Y = (math.random()-0.5)*1.5 end
+			ls.F.Visible = (prog < 0.15) or (ls.Cutoff > prog * 1.15)
+			local sz = math.clamp(math.floor(3 / ls.Z), 1, 4)
+			ls.F.Size = UDim2.fromOffset(sz, sz); ls.F.Position = UDim2.fromScale(0.5 + (ls.X / ls.Z) * 0.5, 0.35 + (ls.Y / ls.Z) * 0.45)
+		end
+		local showBeacon = (prog > 0.38); beacon.Visible = showBeacon; beaconRing.Visible = showBeacon
+		if showBeacon then
+			local ringProg = (t * 0.9) % 1; local sz = math.floor(16 + ringProg * 150)
+			beaconRing.Size = UDim2.fromOffset(sz, math.floor(sz * 0.42)); ringStroke.Transparency = ringProg
+		end
+		if scrollY < -0.95 then triggerHeartTransition() end
+	end
+end)
